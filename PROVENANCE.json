@@ -1,0 +1,12 @@
+{
+  "source_repository": "https://github.com/try-auroraview/auroraview",
+  "source_commit": "a8592461848b69c12edd5b5d7460af968b51b422",
+  "filtered_head": "9dd6fbbcff14fe424053b5c5ce221a5b4dd18636",
+  "filter_tool": "git-filter-repo",
+  "history_scope": "CLI, pack, protect and supporting license/icon paths; rewritten Git hashes",
+  "retained_commits": 274,
+  "commit_map": "migration/commit-map.txt",
+  "commit_map_sha256": "d4f5256266493f67804426b7c13358dccd255611b4fb7eb89fa5d012beaaae72",
+  "dependency_policy": "External Core, assets, plugins, extensions and telemetry are pinned to the full source commit.",
+  "initialization": "A minimal main branch provides the PR base. The feature branch preserves extracted history and merges that root without replacing its implementation tree."
+}

@@ -10,6 +10,9 @@ build:
 build-runtime:
     vx cargo build --locked --release -p auroraview-cli
 
+check-runtime:
+    vx cargo check --locked -p auroraview-cli --all-targets
+
 test:
     vx cargo test --locked -p auroraview-pack --features cli --tests
 

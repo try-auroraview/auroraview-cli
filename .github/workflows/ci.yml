@@ -13,3 +13,4 @@ jobs:
           tools: 'just rust'
       - run: vx just check
       - run: vx just build
+      - run: vx just check-runtime

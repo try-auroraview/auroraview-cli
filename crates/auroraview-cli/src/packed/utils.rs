@@ -13,8 +13,8 @@ pub use auroraview_core::utils::{escape_js_string, escape_json_for_js};
 
 /// Build a JavaScript snippet that injects CSS into the page via a `<style>` element.
 ///
-/// The generated script appends a `<style>` tag to `<head>` (or `<body>` if head is
-/// absent) on every page load when used as a WebView initialization script.
+/// The generated script waits for `<head>` when necessary and appends the style
+/// on every page load when used as a WebView initialization script.
 pub fn build_css_injection_script(css: &str) -> String {
     // CSS is text, including any JavaScript-looking interpolation sequences.
     let escaped = css

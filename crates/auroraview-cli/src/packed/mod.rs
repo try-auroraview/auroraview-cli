@@ -21,6 +21,7 @@
 //! - Writes logs to `%TEMP%/auroraview_packed.log`
 //! - Enables verbose logging
 
+mod assets;
 mod backend;
 mod cli;
 mod console;
@@ -39,6 +40,7 @@ use anyhow::{Context, Result};
 use auroraview_pack::{OverlayReader, PackedMetrics};
 
 // Re-export public items
+pub use assets::serve_packed_asset;
 pub use utils::{
     build_css_injection_script, build_module_search_paths, escape_json_for_js, get_python_exe_path,
     get_runtime_cache_dir_with_hash, get_webview_data_dir, inject_environment_variables,

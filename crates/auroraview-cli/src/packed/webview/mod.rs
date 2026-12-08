@@ -442,7 +442,7 @@ pub fn run_packed_webview(overlay: OverlayData, mut metrics: PackedMetrics) -> R
                         );
                     }
 
-                    let response = memory_assets.handle_request(path);
+                    let response = super::serve_packed_asset(&memory_assets, path);
 
                     wry::http::Response::builder()
                         .status(response.status)

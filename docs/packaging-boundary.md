@@ -43,6 +43,28 @@ Python backend is configured. Input validation runs after frontend build hooks,
 so a hook may generate the entry; invalid input cannot replace a previous client.
 See `examples/static_client` for browser-only storage and simple business logic.
 
+For additional startup logic, set `[inject].js` and `.css` in the manifest or
+pass `--inject-js logic.js --inject-css theme.css`. Files must be UTF-8. They are
+read after build hooks, so a frontend build can generate them. Manifest paths
+are relative to its directory; command-line paths are relative to the working
+directory. File contents precede `js_code` / `css_code`. Each command-line file
+replaces both the corresponding manifest file and its inline code.
+
+JavaScript runs as a WebView initialization script, before frontend scripts.
+DOM-dependent code should wait for `DOMContentLoaded`. CSS is applied when the
+document head exists; CSS interpolation-like text is preserved literally. Only
+the resolved text is serialized, never the injection source paths. Missing or
+invalid UTF-8 files fail without replacing the previous client. See
+`examples/custom_client` for a complete manifest, HTML entry and custom logic.
+
+`vx just verify-static-clients` builds the packager and runtime, packages a
+single HTML file, a directory with ES modules and encoded asset names, manifest
+injection, and command-line overrides. Every generated executable is copied to
+an otherwise empty directory and launched with OS-only PATH. Real WebView2
+instances verify the frontend and write a receipt through a scoped native
+filesystem call. No external Python, Node, source files or development server
+is available to the clients. Windows CI runs this gate; WebView2 is required.
+
 Standalone Python packages are resolved against the embedded interpreter,
 including its Python version and native wheel ABI. Each collection uses its own
 temporary directory. Missing dependencies fail the build. The final executable

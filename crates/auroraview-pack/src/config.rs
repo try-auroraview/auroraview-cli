@@ -25,6 +25,13 @@ pub use crate::common::{
 // Pack Mode
 // ============================================================================
 
+/// Build-time injection files. These paths never enter the packaged overlay.
+#[derive(Debug, Clone, Default)]
+pub struct InjectionFiles {
+    pub js: Option<PathBuf>,
+    pub css: Option<PathBuf>,
+}
+
 /// Pack mode determines how the application loads content
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
@@ -388,6 +395,10 @@ pub struct PackConfig {
     #[serde(default)]
     pub inject_css: Option<String>,
 
+    /// Files resolved after build hooks and before the output is written.
+    #[serde(skip)]
+    pub inject_files: InjectionFiles,
+
     /// Icon path (for resource injection)
     #[serde(skip)]
     pub icon_path: Option<PathBuf>,
@@ -523,6 +534,7 @@ impl PackConfig {
             user_agent: None,
             inject_js: None,
             inject_css: None,
+            inject_files: InjectionFiles::default(),
             icon_path: None,
             window_icon: None,
             env: HashMap::new(),
@@ -810,6 +822,18 @@ impl PackConfig {
                 .inject
                 .as_ref()
                 .and_then(|inj| inj.css_code.clone()),
+            inject_files: InjectionFiles {
+                js: manifest
+                    .inject
+                    .as_ref()
+                    .and_then(|inj| inj.js.as_ref())
+                    .map(&resolve_path),
+                css: manifest
+                    .inject
+                    .as_ref()
+                    .and_then(|inj| inj.css.as_ref())
+                    .map(&resolve_path),
+            },
             icon_path: manifest.get_icon_path().cloned().map(|p| resolve_path(&p)),
             window_icon: None,
             env: manifest

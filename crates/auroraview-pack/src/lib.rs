@@ -94,6 +94,7 @@ mod deps_collector;
 mod downloader;
 mod error;
 pub mod icon;
+mod injection;
 mod license;
 #[path = "manifest.rs"]
 mod manifest;
@@ -121,7 +122,9 @@ pub use common::{
 };
 
 // Re-export config types (runtime configuration)
-pub use config::{CliCommandMeta, CliParamMeta, PackConfig, PackMode, PythonBundleConfig};
+pub use config::{
+    CliCommandMeta, CliParamMeta, InjectionFiles, PackConfig, PackMode, PythonBundleConfig,
+};
 
 // RFC 0018: pack-time CLI metadata collection
 pub use cli_dump::{collect_cli_metadata, CliDumpOutcome};

@@ -1,6 +1,8 @@
 set windows-shell := ["powershell.exe", "-NoLogo", "-Command"]
 set shell := ["sh", "-c"]
 
+target_dir := env_var_or_default("CARGO_TARGET_DIR", "target")
+
 default:
     @vx just --list
 
@@ -12,6 +14,9 @@ build-runtime:
 
 check-runtime:
     vx cargo check --locked -p auroraview-cli --all-targets
+
+test-runtime:
+    vx cargo test --locked -p auroraview-cli --test packed_tests
 
 test:
     vx cargo test --locked -p auroraview-pack --features cli --tests
@@ -27,3 +32,7 @@ pack *ARGS:
 
 verify-standalone-client EXE:
     vx python scripts/check_standalone_client.py "{{EXE}}"
+
+# Builds and launches real WebView2 clients in isolated directories.
+verify-static-clients: build build-runtime
+    vx python scripts/check_static_clients.py "{{target_dir}}/debug/auroraview-pack.exe" "{{target_dir}}/release/auroraview-cli.exe"

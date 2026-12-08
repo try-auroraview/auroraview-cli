@@ -192,6 +192,8 @@ impl PackManager {
         // Before target
         self.registry.run_hooks(PackHook::BeforeTarget, context)?;
 
+        context.config.resolve_injection_files()?;
+
         // Execute target-specific pack
         let output = match target_packer.pack(context) {
             Ok(output) => output,

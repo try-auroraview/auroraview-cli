@@ -16,14 +16,23 @@ pub use auroraview_core::utils::{escape_js_string, escape_json_for_js};
 /// The generated script appends a `<style>` tag to `<head>` (or `<body>` if head is
 /// absent) on every page load when used as a WebView initialization script.
 pub fn build_css_injection_script(css: &str) -> String {
-    // Escape the CSS so it can be safely embedded in a JS template literal.
-    // We only need to escape backticks and backslashes inside the template literal.
-    let escaped = css.replace('\\', "\\\\").replace('`', "\\`");
+    // CSS is text, including any JavaScript-looking interpolation sequences.
+    let escaped = css
+        .replace('\\', "\\\\")
+        .replace('`', "\\`")
+        .replace("${", "\\${");
     format!(
         r#"(function(){{
-  var __av_style = document.createElement('style');
-  __av_style.textContent = `{escaped}`;
-  (document.head || document.body || document.documentElement).appendChild(__av_style);
+  function applyStyle() {{
+    var style = document.createElement('style');
+    style.textContent = `{escaped}`;
+    document.head.appendChild(style);
+  }}
+  if (document.head) {{
+    applyStyle();
+  }} else {{
+    document.addEventListener('DOMContentLoaded', applyStyle, {{ once: true }});
+  }}
 }})();"#
     )
 }

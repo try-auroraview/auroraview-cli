@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Price calculator</title></head>
+<body>
+  <main>
+    <h1>Price calculator</h1>
+    <p>Custom JavaScript and CSS, embedded in one desktop client.</p>
+    <label for="quantity">Quantity at $12.50 each</label>
+    <input id="quantity" type="number" min="0" max="10000" step="1" value="2">
+    <output id="total" for="quantity" aria-live="polite"></output>
+  </main>
+  <script>
+    const quantity = document.querySelector('#quantity');
+    const total = document.querySelector('#total');
+    const currency = new Intl.NumberFormat('en-US', {style: 'currency', currency: 'USD'});
+    function update() {
+      try {
+        total.textContent = currency.format(window.pricing.total(quantity.valueAsNumber));
+      } catch (error) {
+        total.textContent = error.message;
+      }
+    }
+    quantity.addEventListener('input', update);
+    update();
+  </script>
+</body>
+</html>

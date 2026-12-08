@@ -25,6 +25,14 @@ pub struct PackArgs {
     #[arg(long)]
     pub frontend: Option<PathBuf>,
 
+    /// JavaScript file to inject before frontend scripts (no Python required)
+    #[arg(long)]
+    pub inject_js: Option<PathBuf>,
+
+    /// CSS file to inject into the packaged frontend
+    #[arg(long)]
+    pub inject_css: Option<PathBuf>,
+
     /// Python backend entry point (e.g., "myapp.main:run")
     /// Embeds Python only when a backend is requested; static HTML needs none
     #[arg(long, requires = "frontend")]
@@ -374,6 +382,14 @@ pub fn run_pack(args: PackArgs) -> Result<()> {
     }
     if let Some(output_dir) = args.output_dir {
         config.output_dir = output_dir;
+    }
+    if let Some(path) = args.inject_js {
+        config.inject_files.js = Some(std::env::current_dir()?.join(path));
+        config.inject_js = None;
+    }
+    if let Some(path) = args.inject_css {
+        config.inject_files.css = Some(std::env::current_dir()?.join(path));
+        config.inject_css = None;
     }
 
     // Apply Windows resource overrides from CLI

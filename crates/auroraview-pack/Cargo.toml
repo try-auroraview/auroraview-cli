@@ -90,7 +90,7 @@ ico = "0.5"
 
 # Code protection (optional) - uses sibling submodule
 auroraview-protect = { path = "../auroraview-protect", optional = true }
-auroraview-extensions = { git = "https://github.com/try-auroraview/auroraview.git", rev = "a8592461848b69c12edd5b5d7460af968b51b422" }
+auroraview-extensions = { git = "https://github.com/try-auroraview/auroraview.git", rev = "08a18735741cd83d8e23d522a78e2c70a67d7b97" }
 
 [features]
 default = []

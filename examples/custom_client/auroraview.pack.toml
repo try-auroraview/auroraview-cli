@@ -1,0 +1,14 @@
+[package]
+name = "price-calculator"
+title = "Price calculator"
+
+[frontend]
+path = "index.html"
+
+[inject]
+js = "logic.js"
+css = "theme.css"
+
+[window]
+width = 620
+height = 460

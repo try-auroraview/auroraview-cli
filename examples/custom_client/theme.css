@@ -1,0 +1,8 @@
+:root { color-scheme: light; font: 16px/1.5 system-ui, sans-serif; }
+body { margin: 0; background: #f3f5f3; color: #1f332c; }
+main { max-width: 420px; margin: 48px auto; padding: 0 24px; }
+h1 { font-size: 30px; }
+label { display: block; margin: 24px 0 8px; }
+input { box-sizing: border-box; width: 100%; padding: 12px; font: inherit;
+  border: 1px solid #6f8c80; border-radius: 6px; }
+output { display: block; margin-top: 24px; font-size: 24px; }

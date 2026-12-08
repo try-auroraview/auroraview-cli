@@ -205,6 +205,13 @@ fn test_build_css_injection_script_escapes_backslash() {
     assert!(script.contains("\\\\"));
 }
 
+#[rstest]
+fn css_interpolation_is_literal_and_waits_for_the_document_head() {
+    let script = build_css_injection_script(r#"body { --label: "${missingVariable}"; }"#);
+    assert!(script.contains(r"\${missingVariable}"));
+    assert!(script.contains("DOMContentLoaded"));
+}
+
 // =============================================================================
 // get_webview_data_dir tests
 // =============================================================================

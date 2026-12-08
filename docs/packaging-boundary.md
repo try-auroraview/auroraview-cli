@@ -62,16 +62,13 @@ This copies only the executable to an empty working directory, removes external
 Python environment variables and Python from PATH, and invokes the packaged
 backend. GUI use requires the platform WebView runtime (WebView2 on Windows).
 
-## DCC registration
+## Core and host integration
 
-`register_dispatcher_backend(..., name="Maya")` installs lazy builtins and replaces
-that named slot without probing availability or importing a host SDK. Repeated
-registration is idempotent, invalidates the selected backend cache, and preserves
-other hosts. External adapters no longer need an eager discovery call before
-registration. This is the same name-based replacement contract as HostRegistry.
+Dispatcher registration and language bindings belong to Core and the DCC
+adapters. This workspace consumes a pinned Core baseline; it does not replace
+host registries or carry their implementation. The proposed language-neutral
+facade, C ABI and Node binding direction is tracked in Core's
+[RFC 0021](https://github.com/try-auroraview/auroraview/blob/main/docs/rfcs/0021-language-neutral-client-api.md).
+These bindings are not prerequisites for packaging a static frontend.
 
-The language-neutral facade, C ABI and Node binding direction is tracked in
-[RFC 0021](https://github.com/try-auroraview/auroraview/blob/main/docs/rfcs/0021-language-neutral-client-api.md). These bindings are not
-prerequisites for packaging a static frontend.
-
-Checks: `vx just test` and `vx just lint`. Host registration is verified in Core.
+Checks: `vx just test`, `vx just lint` and `vx just check-runtime`.

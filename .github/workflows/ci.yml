@@ -1,0 +1,15 @@
+name: Toolchain CI
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  pack:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: loonghao/vx@vx-v0.9.33
+        with:
+          version: '0.9.33'
+          tools: 'just rust'
+      - run: vx just check
+      - run: vx just build

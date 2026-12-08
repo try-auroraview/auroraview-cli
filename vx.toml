@@ -1,0 +1,6 @@
+[tools]
+just = "latest"
+rust = "1.95.0"
+python = "3.11.15"
+uv = "latest"
+rcedit = { version = "2.0.0", os = ["windows"] }

@@ -21,17 +21,17 @@ path = "src/main.rs"
 
 [dependencies]
 # Core utilities and assets
-auroraview-core = { path = "../auroraview-core", features = ["wry-builder"] }
-auroraview-telemetry = { path = "../auroraview-telemetry", features = ["sentry"] }
+auroraview-core = { git = "https://github.com/try-auroraview/auroraview.git", rev = "a8592461848b69c12edd5b5d7460af968b51b422", features = ["wry-builder"] }
+auroraview-telemetry = { git = "https://github.com/try-auroraview/auroraview.git", rev = "a8592461848b69c12edd5b5d7460af968b51b422", features = ["sentry"] }
 
 # Frontend assets (loading, error, browser pages)
-auroraview-assets = { path = "../auroraview-assets" }
+auroraview-assets = { git = "https://github.com/try-auroraview/auroraview.git", rev = "a8592461848b69c12edd5b5d7460af968b51b422" }
 
 # Plugin system for built-in plugins (fs, clipboard, shell, dialog, etc.)
-auroraview-plugins = { path = "../auroraview-plugins" }
+auroraview-plugins = { git = "https://github.com/try-auroraview/auroraview.git", rev = "a8592461848b69c12edd5b5d7460af968b51b422" }
 
 # Pack functionality
-auroraview-pack = { path = "../auroraview-pack", features = ["code-protection"] }
+auroraview-pack = { path = "../auroraview-pack", features = ["cli", "code-protection"] }
 
 # Wry for WebView (direct dependency for CLI)
 wry = { workspace = true }
@@ -99,7 +99,6 @@ notify = "8.0"
 # Embed bundled skills directly into the binary (zero-runtime-dep delivery)
 include_dir = "0.7"
 
-auroraview-workspace-hack = { version = "0.1", path = "../auroraview-workspace-hack" }
 
 [target.'cfg(windows)'.dependencies]
 # WebView2 COM bindings for warmup

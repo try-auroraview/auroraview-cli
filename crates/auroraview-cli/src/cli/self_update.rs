@@ -44,7 +44,8 @@ struct Asset {
     size: u64,
 }
 
-const GITHUB_REPO: &str = "try-auroraview/auroraview";
+const GITHUB_REPO: &str = "try-auroraview/auroraview-cli";
+const TAG_PREFIX: &str = "auroraview-cli-v";
 const BINARY_NAME: &str = "auroraview-cli";
 
 /// Run the self-update command
@@ -63,10 +64,10 @@ pub fn run_self_update(args: SelfUpdateArgs) -> Result<()> {
         get_latest_release(args.token.as_deref())?
     };
 
-    // Extract version from tag (auroraview-v0.3.8 -> 0.3.8)
+    // Extract the independent CLI release version.
     let target_version = release
         .tag_name
-        .strip_prefix("auroraview-v")
+        .strip_prefix(TAG_PREFIX)
         .unwrap_or(&release.tag_name);
 
     println!(
@@ -142,11 +143,10 @@ fn get_latest_release(token: Option<&str>) -> Result<Release> {
 
 /// Get a specific release by version
 fn get_specific_release(version: &str, token: Option<&str>) -> Result<Release> {
-    // Try with auroraview-v prefix first
-    let tag = if version.starts_with("auroraview-v") || version.starts_with('v') {
+    let tag = if version.starts_with(TAG_PREFIX) || version.starts_with('v') {
         version.to_string()
     } else {
-        format!("auroraview-v{}", version)
+        format!("{}{}", TAG_PREFIX, version)
     };
 
     let url = format!(

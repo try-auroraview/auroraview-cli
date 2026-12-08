@@ -32,3 +32,8 @@ vx just pack --runtime path/to/auroraview-cli.exe --frontend examples/static_cli
 Use `--frontend path/to/dist` for a built frontend containing `index.html` and
 relative assets. See `docs/packaging-boundary.md`, `examples/static_client/`
 and `examples/standalone_client/` for the build contract and runnable clients.
+
+`self-update` reads releases from this repository using `auroraview-cli-vX.Y.Z`
+tags and the existing `auroraview-cli-X.Y.Z-<platform>` archive names. It never
+replaces the independent client with a Core repository release. This PR does
+not publish a release; until one exists, update checks report no release found.

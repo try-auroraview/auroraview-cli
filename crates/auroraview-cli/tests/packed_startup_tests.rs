@@ -1,4 +1,7 @@
-use auroraview_cli::packed::startup::{read_ready, PongDeadline, StartupState};
+use auroraview_cli::packed::startup::{
+    has_compiled_loading_bridge, read_ready, NavigationEvent, NavigationGate, PongDeadline,
+    StartupState,
+};
 use rstest::rstest;
 use std::io::{BufRead, Cursor};
 use std::process::{Command, Stdio};
@@ -37,6 +40,49 @@ fn handshake_preserves_responses() {
     let mut next = String::new();
     reader.read_line(&mut next).unwrap();
     assert_eq!(next, "response\n");
+}
+
+#[rstest]
+#[case(false, &["loading/index.html"], false)]
+#[case(true, &["loading/index.html"], false)]
+#[case(true, &["loading/index.html", "loading/loading.abcd.js"], true)]
+fn compiled_loading_bridge_requires_page_and_script(
+    #[case] page_html: bool,
+    #[case] paths: &[&str],
+    #[case] expected: bool,
+) {
+    let paths = paths
+        .iter()
+        .map(|path| (*path).to_string())
+        .collect::<Vec<_>>();
+    assert_eq!(has_compiled_loading_bridge(page_html, &paths), expected);
+}
+
+#[test]
+fn navigation_gate_handles_ready_events_in_either_order_once() {
+    let mut missing = NavigationGate::new(false);
+    assert!(missing.observe(NavigationEvent::BackendReady));
+    assert!(!missing.observe(NavigationEvent::BackendReady));
+    assert!(!missing.observe(NavigationEvent::NavigateToApp));
+
+    for order in [
+        [
+            NavigationEvent::LoadingScreenReady,
+            NavigationEvent::BackendReady,
+            NavigationEvent::NavigateToApp,
+        ],
+        [
+            NavigationEvent::BackendReady,
+            NavigationEvent::LoadingScreenReady,
+            NavigationEvent::NavigateToApp,
+        ],
+    ] {
+        let mut gate = NavigationGate::new(true);
+        assert!(!gate.observe(order[0]));
+        assert!(!gate.observe(order[1]));
+        assert!(gate.observe(order[2]));
+        assert!(!gate.observe(NavigationEvent::NavigateToApp));
+    }
 }
 
 #[rstest]

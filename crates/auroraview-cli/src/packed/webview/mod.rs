@@ -92,6 +92,13 @@ pub fn resolve_packed_capture_file_drop(overlay_value: bool) -> bool {
     }
 }
 
+/// Whether the embedded Loading page contains its compiled JavaScript bridge.
+pub(crate) fn has_embedded_loading_bridge() -> bool {
+    let html_available = auroraview_assets::get_page_html(auroraview_assets::Page::Loading).is_ok();
+    let assets = auroraview_assets::list_assets();
+    super::startup::has_compiled_loading_bridge(html_available, &assets)
+}
+
 /// Run WebView from overlay data
 ///
 /// Note: This function uses event_loop.run() which never returns.
@@ -101,6 +108,8 @@ pub fn run_packed_webview(overlay: OverlayData, mut metrics: PackedMetrics) -> R
     let overlay = Arc::new(overlay);
     let config = &overlay.config;
     let is_fullstack = matches!(config.mode, PackMode::FullStack { .. });
+    let has_loading_bridge = has_embedded_loading_bridge();
+    let mut navigation = super::startup::NavigationGate::new(has_loading_bridge);
 
     tracing::info!(
         "[Rust] Pack mode: {:?}, is_fullstack: {}",
@@ -560,6 +569,24 @@ pub fn run_packed_webview(overlay: OverlayData, mut metrics: PackedMetrics) -> R
     let window = std::rc::Rc::new(std::cell::RefCell::new(window));
     let window_for_event = window.clone();
 
+    let navigate_to_app = {
+        move |wv: &wry::WebView| {
+            #[cfg(target_os = "windows")]
+            let target_url = "https://auroraview.localhost/index.html";
+            #[cfg(not(target_os = "windows"))]
+            let target_url = "auroraview://localhost/index.html";
+
+            tracing::info!("[Rust] Navigating to application: {}", target_url);
+            wv.load_url(target_url)
+        }
+    };
+
+    if is_fullstack && !has_loading_bridge {
+        tracing::warn!(
+            "[packed.startup] embedded Loading page is unavailable, direct navigation will follow PythonReady"
+        );
+    }
+
     // Run event loop
     event_loop.run(move |event, _, control_flow| {
         *control_flow = ControlFlow::Wait;
@@ -589,6 +616,7 @@ pub fn run_packed_webview(overlay: OverlayData, mut metrics: PackedMetrics) -> R
                     match user_event {
                         UserEvent::LoadingScreenReady => {
                             tracing::info!("[Rust] Loading screen is ready (DOM rendered)");
+                            navigation.observe(super::startup::NavigationEvent::LoadingScreenReady);
                             loading_screen_ready.store(true, Ordering::Relaxed);
                             if python_ready.load(Ordering::Relaxed) {
                                 let script = r#"
@@ -606,6 +634,8 @@ pub fn run_packed_webview(overlay: OverlayData, mut metrics: PackedMetrics) -> R
                             if !startup.is_ready() {
                                 return;
                             }
+                            let should_navigate = navigation
+                                .observe(super::startup::NavigationEvent::BackendReady);
                             python_ready.store(true, Ordering::Relaxed);
 
                             if let Ok(mut stored) = registered_handlers.write() {
@@ -627,34 +657,26 @@ pub fn run_packed_webview(overlay: OverlayData, mut metrics: PackedMetrics) -> R
                                 "#;
                                 let _ = wv.evaluate_script(script);
                             }
+                            if is_fullstack && should_navigate {
+                                waiting_for_python.store(false, Ordering::Relaxed);
+                                if let Err(error) = navigate_to_app(&wv) {
+                                    tracing::error!("[Rust] Failed to navigate to application: {}", error);
+                                    navigation.navigation_failed();
+                                }
+                            }
                         }
                         UserEvent::NavigateToApp => {
                             if needs_python_backend && !python_ready.load(Ordering::Relaxed) {
                                 return;
                             }
                             tracing::info!("[Rust] Frontend requested navigation to app");
-                            waiting_for_python.store(false, Ordering::Relaxed);
-                            let do_navigate = |wv: &wry::WebView| {
-                                #[cfg(target_os = "windows")]
-                                let target_url = "https://auroraview.localhost/index.html";
-                                #[cfg(not(target_os = "windows"))]
-                                let target_url = "auroraview://localhost/index.html";
-
-                                tracing::info!("[Rust] Navigating to: {}", target_url);
-                                match wv.load_url(target_url) {
-                                    Ok(_) => {
-                                        tracing::info!("[Rust] Navigation initiated successfully");
-                                    }
-                                    Err(e) => {
-                                        tracing::error!("[Rust] Failed to navigate to application: {}", e);
-                                        capture_packed_sentry(
-                                            "error",
-                                            &format!("[packed.navigation] failed to navigate to app: {}", e),
-                                        );
-                                    }
+                            if navigation.observe(super::startup::NavigationEvent::NavigateToApp) {
+                                waiting_for_python.store(false, Ordering::Relaxed);
+                                if let Err(error) = navigate_to_app(&wv) {
+                                    tracing::error!("[Rust] Failed to navigate to application: {}", error);
+                                    navigation.navigation_failed();
                                 }
-                            };
-                            do_navigate(&wv);
+                            }
                         }
                         UserEvent::PageReady => {
                             tracing::info!("[Rust] Page ready - re-registering API methods");

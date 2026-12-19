@@ -106,6 +106,85 @@ Early EOF, an invalid first line and a missed deadline fail startup and reap
 the child. A late handshake cannot navigate past a startup error. Closing a
 running client closes the backend input so Python can run its exit hooks.
 
+## Rebuilding the pinned Core loading assets
+
+The CLI pins Core revision `92d2be8d8943db5ddd0cd0e55fe398f86f21fd9f` in its
+crate manifests. A clean CLI checkout can build two valid runtime variants.
+
+The default build uses the committed Core dependency and keeps the loading
+page fallback. FullStack startup navigates directly after `PythonReady` when
+the embedded loading bridge is unavailable.
+
+```powershell
+$target = Join-Path $pwd "target/repro-no-assets"
+$env:CARGO_TARGET_DIR = $target
+vx rustup run 1.95.0 cargo build --release --locked `
+  -p auroraview-cli -p auroraview-pack --features auroraview-pack/cli
+```
+
+To embed the built Core pages, use a separate clean Core checkout and build its
+frontend first.
+
+```powershell
+$core = Join-Path $env:TEMP "auroraview-core-92d2be8d"
+vx git clone https://github.com/try-auroraview/auroraview.git $core
+vx git -C $core checkout 92d2be8d8943db5ddd0cd0e55fe398f86f21fd9f
+Push-Location $core
+vx just assets-build
+Pop-Location
+```
+
+Build the CLI from a disposable checkout because the path patch changes the
+Cargo source recorded for `auroraview-assets`. Keep its Cargo HOME and target
+directory isolated from the normal build.
+
+```powershell
+$cli = Join-Path $env:TEMP "auroraview-cli-assets"
+vx git worktree add --detach $cli HEAD
+Push-Location $cli
+$cargoHome = Join-Path $env:TEMP "auroraview-cargo-home-assets"
+$target = Join-Path $env:TEMP "auroraview-target-assets"
+New-Item -ItemType Directory -Force $cargoHome | Out-Null
+$coreAssets = (Resolve-Path (Join-Path $core "crates/auroraview-assets")).Path
+$patch = @"
+[patch."https://github.com/try-auroraview/auroraview.git"]
+auroraview-assets = { path = "$($coreAssets -replace '\\', '/')" }
+"@
+Set-Content (Join-Path $cargoHome "config.toml") $patch -Encoding utf8
+$env:CARGO_HOME = $cargoHome
+$env:CARGO_TARGET_DIR = $target
+vx rustup run 1.95.0 cargo build --release `
+  -p auroraview-cli -p auroraview-pack --features auroraview-pack/cli
+vx cargo test --release -p auroraview-cli --test core_asset_contract_tests -- --ignored
+Pop-Location
+vx git worktree remove $cli
+```
+
+The resource build intentionally omits `--locked` because the path patch is a
+source change. The disposable checkout keeps that lock update out of the
+canonical CLI history.
+
+Package either runtime with the same independent packer and a fresh output
+directory.
+
+```powershell
+& "$target/release/auroraview-pack.exe" `
+  --config path/to/auroraview.pack.toml `
+  --runtime "$target/release/auroraview-cli.exe" `
+  --output-dir path/to/output `
+  --output auroraview-client
+```
+
+Use `auroraview-cli inspect path/to/output/auroraview-client.exe` to inspect
+the overlay. A resource build should report the loading page bridge through the
+overlay and the ignored `core_asset_contract_tests` test should pass against
+the resource build. `inspect` validates overlay files only. The ignored test
+calls `auroraview_assets::list_assets` and `get_page_html` from the compiled
+runtime dependency, which verifies the embedded loading HTML, JavaScript and
+CSS. A no-resource build should report zero Core assets and use the direct
+FullStack navigation path. Both variants use the same frontend and backend
+overlay contract.
+
 ## Core and host integration
 
 Dispatcher registration and language bindings belong to Core and the DCC

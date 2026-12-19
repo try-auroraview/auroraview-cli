@@ -122,6 +122,72 @@ pub(super) fn reap(child: &mut Child) -> std::io::Result<()> {
     Ok(())
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NavigationEvent {
+    BackendReady,
+    LoadingScreenReady,
+    NavigateToApp,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct NavigationGate {
+    loading_bridge: bool,
+    backend_ready: bool,
+    loading_screen_ready: bool,
+    navigated: bool,
+}
+
+impl NavigationGate {
+    pub fn new(loading_bridge: bool) -> Self {
+        Self {
+            loading_bridge,
+            backend_ready: false,
+            loading_screen_ready: false,
+            navigated: false,
+        }
+    }
+
+    pub fn observe(&mut self, event: NavigationEvent) -> bool {
+        match event {
+            NavigationEvent::BackendReady => {
+                self.backend_ready = true;
+                if !self.loading_bridge {
+                    return self.navigate_once();
+                }
+            }
+            NavigationEvent::LoadingScreenReady => {
+                self.loading_screen_ready = true;
+            }
+            NavigationEvent::NavigateToApp => {
+                if self.backend_ready && self.loading_screen_ready {
+                    return self.navigate_once();
+                }
+            }
+        }
+        false
+    }
+
+    fn navigate_once(&mut self) -> bool {
+        if self.navigated {
+            return false;
+        }
+        self.navigated = true;
+        true
+    }
+
+    pub fn navigation_failed(&mut self) {
+        self.navigated = false;
+    }
+}
+
+#[doc(hidden)]
+pub fn has_compiled_loading_bridge(page_html: bool, asset_paths: &[String]) -> bool {
+    page_html
+        && asset_paths
+            .iter()
+            .any(|path| path.starts_with("loading/") && path.ends_with(".js"))
+}
+
 /// Read exactly one handshake, preserving subsequent response lines.
 pub fn read_ready(reader: &mut impl BufRead) -> Result<Vec<String>, String> {
     let mut line = String::new();

@@ -94,6 +94,18 @@ This copies only the executable to an empty working directory, removes external
 Python environment variables and Python from PATH, and invokes the packaged
 backend. GUI use requires the platform WebView runtime (WebView2 on Windows).
 
+## FullStack startup
+
+The runtime prepares the embedded interpreter and assets before spawning the
+Python entry point. From process creation the backend has 30 seconds to send
+its first UTF-8 JSON line. After 10 seconds the loading screen reports slow
+initialization. A ready message contains `"type":"ready"` and a string array
+named `handlers`; an empty array is valid. Heartbeat timing starts on acceptance.
+
+Early EOF, an invalid first line and a missed deadline fail startup and reap
+the child. A late handshake cannot navigate past a startup error. Closing a
+running client closes the backend input so Python can run its exit hooks.
+
 ## Core and host integration
 
 Dispatcher registration and language bindings belong to Core and the DCC

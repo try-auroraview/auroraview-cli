@@ -19,6 +19,9 @@ path = "src/lib.rs"
 name = "auroraview-cli"
 path = "src/main.rs"
 
+[features]
+test-helpers = []
+
 [dependencies]
 # Core utilities and assets
 auroraview-core = { git = "https://github.com/try-auroraview/auroraview.git", rev = "92d2be8d8943db5ddd0cd0e55fe398f86f21fd9f", features = ["wry-builder"] }

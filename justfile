@@ -20,6 +20,7 @@ test-runtime:
 
 test:
     vx cargo test --locked -p auroraview-pack --features cli --tests
+    vx cargo test --locked -p auroraview-pack --no-default-features --features cli --test runtime_tests --test builder_tests
 
 lint:
     vx cargo fmt --all --check

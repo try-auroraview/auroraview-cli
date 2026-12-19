@@ -35,6 +35,7 @@ impl Builder for LinuxBuilder {
             BuilderCapability::Installer,
             BuilderCapability::Portable,
             BuilderCapability::PythonEmbed,
+            #[cfg(feature = "extension-bundling")]
             BuilderCapability::Extensions,
         ]
     }

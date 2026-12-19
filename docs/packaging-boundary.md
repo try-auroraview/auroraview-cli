@@ -27,6 +27,16 @@ and its regression tests live with the packer. RFC 0020's repository owner is
 `auroraview-cli`, containing the CLI, pack and protect crates; native Core and
 desktop libraries are consumed through pinned dependencies during extraction.
 
+The default `extension-bundling` feature collects local and remote browser
+extensions. Consumers that only need to package frontend assets can build
+`auroraview-pack` with `default-features = false` to omit the extension
+library from the compile graph. For the standalone console tool, use
+`vx cargo build --locked -p auroraview-pack --no-default-features --features cli`.
+This build reports a configuration error if a manifest requests bundling
+extension sources. Desktop builders advertise the `Extensions` build capability
+when collection is compiled in. The runtime setting `extensions.enabled`
+is independent of collection and is preserved in the same overlay format.
+
 ## Complete applications and failed builds
 
 Pure HTML/JavaScript needs only the native client runtime. A single self-contained

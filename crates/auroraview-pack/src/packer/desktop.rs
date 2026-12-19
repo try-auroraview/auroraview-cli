@@ -81,6 +81,7 @@ impl Packer for DesktopPacker {
 
         // Validate after build hooks have had a chance to generate the frontend.
         self.validate(&context.config)?;
+        crate::config::check_extension_bundling(!context.extensions.is_empty())?;
 
         // Convert PackContext to BuildContext for new builder
         let frontend = match &context.config.mode {

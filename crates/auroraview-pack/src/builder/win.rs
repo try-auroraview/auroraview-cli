@@ -72,6 +72,7 @@ impl Builder for WinBuilder {
             BuilderCapability::Portable,
             BuilderCapability::CodeSign,
             BuilderCapability::PythonEmbed,
+            #[cfg(feature = "extension-bundling")]
             BuilderCapability::Extensions,
             BuilderCapability::DevTools,
         ]
@@ -82,6 +83,7 @@ impl Builder for WinBuilder {
     }
 
     fn validate(&self, ctx: &BuildContext) -> BuildResult<()> {
+        ctx.check_extension_bundling()?;
         if let Some(ref fe) = ctx.config.frontend {
             match fe {
                 super::common::FrontendConfig::Path { path } => {
@@ -100,6 +102,7 @@ impl Builder for WinBuilder {
     }
 
     fn build(&self, ctx: &mut BuildContext) -> BuildResult<BuildOutput> {
+        ctx.check_extension_bundling()?;
         ctx.ensure_temp_dir()?;
         let exe_name = Self::get_exe_name(ctx);
         let output_path = ctx.output_dir.join(&exe_name);
@@ -140,6 +143,7 @@ impl Builder for WinBuilder {
         }
 
         // Bundle configured extensions into overlay
+        #[cfg(feature = "extension-bundling")]
         super::extensions::bundle(&mut overlay, &overlay_config)?;
 
         // Add collected assets

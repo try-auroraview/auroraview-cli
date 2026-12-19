@@ -368,8 +368,8 @@ checksum = "1505bd5d3d116872e7271a6d4e16d81d0c8570876c8de68093a09ac269d8aac0"
 
 [[package]]
 name = "auroraview-assets"
-version = "0.5.15"
-source = "git+https://github.com/try-auroraview/auroraview.git?rev=08a18735741cd83d8e23d522a78e2c70a67d7b97#08a18735741cd83d8e23d522a78e2c70a67d7b97"
+version = "0.5.20"
+source = "git+https://github.com/try-auroraview/auroraview.git?rev=92d2be8d8943db5ddd0cd0e55fe398f86f21fd9f#92d2be8d8943db5ddd0cd0e55fe398f86f21fd9f"
 dependencies = [
  "mime_guess",
  "rust-embed",
@@ -424,12 +424,12 @@ dependencies = [
 [[package]]
 name = "auroraview-contract"
 version = "1.0.0"
-source = "git+https://github.com/try-auroraview/auroraview.git?rev=08a18735741cd83d8e23d522a78e2c70a67d7b97#08a18735741cd83d8e23d522a78e2c70a67d7b97"
+source = "git+https://github.com/try-auroraview/auroraview.git?rev=92d2be8d8943db5ddd0cd0e55fe398f86f21fd9f#92d2be8d8943db5ddd0cd0e55fe398f86f21fd9f"
 
 [[package]]
 name = "auroraview-core"
-version = "0.5.15"
-source = "git+https://github.com/try-auroraview/auroraview.git?rev=08a18735741cd83d8e23d522a78e2c70a67d7b97#08a18735741cd83d8e23d522a78e2c70a67d7b97"
+version = "0.5.20"
+source = "git+https://github.com/try-auroraview/auroraview.git?rev=92d2be8d8943db5ddd0cd0e55fe398f86f21fd9f#92d2be8d8943db5ddd0cd0e55fe398f86f21fd9f"
 dependencies = [
  "active-win-pos-rs",
  "askama",
@@ -456,14 +456,15 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "url",
+ "webview2-com 0.39.1",
  "windows 0.62.2",
  "wry",
 ]
 
 [[package]]
 name = "auroraview-extensions"
-version = "0.5.15"
-source = "git+https://github.com/try-auroraview/auroraview.git?rev=08a18735741cd83d8e23d522a78e2c70a67d7b97#08a18735741cd83d8e23d522a78e2c70a67d7b97"
+version = "0.5.20"
+source = "git+https://github.com/try-auroraview/auroraview.git?rev=92d2be8d8943db5ddd0cd0e55fe398f86f21fd9f#92d2be8d8943db5ddd0cd0e55fe398f86f21fd9f"
 dependencies = [
  "chrono",
  "dashmap",
@@ -522,8 +523,8 @@ dependencies = [
 
 [[package]]
 name = "auroraview-plugin-core"
-version = "0.5.15"
-source = "git+https://github.com/try-auroraview/auroraview.git?rev=08a18735741cd83d8e23d522a78e2c70a67d7b97#08a18735741cd83d8e23d522a78e2c70a67d7b97"
+version = "0.5.20"
+source = "git+https://github.com/try-auroraview/auroraview.git?rev=92d2be8d8943db5ddd0cd0e55fe398f86f21fd9f#92d2be8d8943db5ddd0cd0e55fe398f86f21fd9f"
 dependencies = [
  "auroraview-workspace-hack",
  "dunce",
@@ -536,8 +537,8 @@ dependencies = [
 
 [[package]]
 name = "auroraview-plugin-fs"
-version = "0.5.15"
-source = "git+https://github.com/try-auroraview/auroraview.git?rev=08a18735741cd83d8e23d522a78e2c70a67d7b97#08a18735741cd83d8e23d522a78e2c70a67d7b97"
+version = "0.5.20"
+source = "git+https://github.com/try-auroraview/auroraview.git?rev=92d2be8d8943db5ddd0cd0e55fe398f86f21fd9f#92d2be8d8943db5ddd0cd0e55fe398f86f21fd9f"
 dependencies = [
  "auroraview-plugin-core",
  "auroraview-workspace-hack",
@@ -549,8 +550,8 @@ dependencies = [
 
 [[package]]
 name = "auroraview-plugins"
-version = "0.5.15"
-source = "git+https://github.com/try-auroraview/auroraview.git?rev=08a18735741cd83d8e23d522a78e2c70a67d7b97#08a18735741cd83d8e23d522a78e2c70a67d7b97"
+version = "0.5.20"
+source = "git+https://github.com/try-auroraview/auroraview.git?rev=92d2be8d8943db5ddd0cd0e55fe398f86f21fd9f#92d2be8d8943db5ddd0cd0e55fe398f86f21fd9f"
 dependencies = [
  "arboard",
  "auroraview-extensions",
@@ -596,8 +597,8 @@ dependencies = [
 
 [[package]]
 name = "auroraview-signals"
-version = "0.5.15"
-source = "git+https://github.com/try-auroraview/auroraview.git?rev=08a18735741cd83d8e23d522a78e2c70a67d7b97#08a18735741cd83d8e23d522a78e2c70a67d7b97"
+version = "0.5.20"
+source = "git+https://github.com/try-auroraview/auroraview.git?rev=92d2be8d8943db5ddd0cd0e55fe398f86f21fd9f#92d2be8d8943db5ddd0cd0e55fe398f86f21fd9f"
 dependencies = [
  "crossbeam-channel",
  "dashmap",
@@ -611,8 +612,8 @@ dependencies = [
 
 [[package]]
 name = "auroraview-telemetry"
-version = "0.5.15"
-source = "git+https://github.com/try-auroraview/auroraview.git?rev=08a18735741cd83d8e23d522a78e2c70a67d7b97#08a18735741cd83d8e23d522a78e2c70a67d7b97"
+version = "0.5.20"
+source = "git+https://github.com/try-auroraview/auroraview.git?rev=92d2be8d8943db5ddd0cd0e55fe398f86f21fd9f#92d2be8d8943db5ddd0cd0e55fe398f86f21fd9f"
 dependencies = [
  "auroraview-workspace-hack",
  "opentelemetry",
@@ -632,17 +633,15 @@ dependencies = [
 [[package]]
 name = "auroraview-workspace-hack"
 version = "0.1.0"
-source = "git+https://github.com/try-auroraview/auroraview.git?rev=08a18735741cd83d8e23d522a78e2c70a67d7b97#08a18735741cd83d8e23d522a78e2c70a67d7b97"
+source = "git+https://github.com/try-auroraview/auroraview.git?rev=92d2be8d8943db5ddd0cd0e55fe398f86f21fd9f#92d2be8d8943db5ddd0cd0e55fe398f86f21fd9f"
 dependencies = [
- "aws-lc-rs",
- "aws-lc-sys",
  "bitflags 2.12.1",
  "block2",
  "cc",
- "chrono",
+ "clap",
+ "clap_builder",
  "console 0.16.3",
  "core-foundation-sys",
- "digest 0.10.7",
  "either",
  "errno",
  "flate2",
@@ -653,24 +652,16 @@ dependencies = [
  "futures-io",
  "futures-sink",
  "futures-util",
- "generic-array",
- "getrandom 0.2.17",
- "getrandom 0.4.2",
  "half",
- "hyper",
  "hyper-rustls",
  "hyper-util",
  "image",
- "indexmap",
- "lazy_static",
  "libc",
  "linux-raw-sys 0.12.1",
  "log",
  "memchr",
  "miniz_oxide",
  "mio",
- "num-bigint",
- "num-integer",
  "num-traits",
  "objc2",
  "objc2-app-kit",
@@ -679,41 +670,35 @@ dependencies = [
  "objc2-foundation",
  "once_cell",
  "percent-encoding",
+ "ppv-lite86",
+ "proc-macro2",
+ "quote",
  "rand 0.9.4",
+ "rand_chacha 0.9.0",
  "raw-window-handle",
  "regex",
  "regex-automata",
  "regex-syntax",
  "reqwest 0.12.28",
  "reqwest 0.13.4",
- "rmcp",
  "rustix 1.1.4",
  "rustls",
  "rustls-webpki",
  "scopeguard",
  "serde",
  "serde_core",
- "serde_json",
- "simd-adler32",
  "slab",
  "smallvec",
- "spin",
- "subtle",
  "syn 2.0.117",
- "sync_wrapper",
  "time",
  "tokio",
  "tokio-rustls",
- "tokio-stream",
- "tokio-util",
  "toml_datetime 1.1.1+spec-1.1.0",
  "toml_parser",
  "tower",
- "tower-http",
  "tracing",
  "tracing-core",
  "tracing-subscriber",
- "typenum",
  "url",
  "uuid",
  "winapi",
@@ -721,13 +706,10 @@ dependencies = [
  "windows 0.62.2",
  "windows-core 0.61.2",
  "windows-core 0.62.2",
- "windows-sys 0.52.0",
- "windows-sys 0.59.0",
  "windows-sys 0.60.2",
  "windows-sys 0.61.2",
  "winnow 1.0.3",
  "zerocopy",
- "zeroize",
 ]
 
 [[package]]
@@ -749,7 +731,7 @@ dependencies = [
  "log",
  "num-rational",
  "num-traits",
- "pastey 0.1.1",
+ "pastey",
  "rayon",
  "thiserror 2.0.18",
  "v_frame",
@@ -786,7 +768,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5ec2f1fc3ec205783a5da9a7e6c1509cc69dedf09a1949e412c1e18469326d00"
 dependencies = [
  "aws-lc-sys",
- "untrusted 0.7.1",
  "zeroize",
 ]
 
@@ -1568,40 +1549,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "darling"
-version = "0.23.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "25ae13da2f202d56bd7f91c25fba009e7717a1e4a1cc98a76d844b65ae912e9d"
-dependencies = [
- "darling_core",
- "darling_macro",
-]
-
-[[package]]
-name = "darling_core"
-version = "0.23.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9865a50f7c335f53564bb694ef660825eb8610e0a53d3e11bf1b0d3df31e03b0"
-dependencies = [
- "ident_case",
- "proc-macro2",
- "quote",
- "strsim",
- "syn 2.0.117",
-]
-
-[[package]]
-name = "darling_macro"
-version = "0.23.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ac3984ec7bd6cfa798e62b4a642426a5be0e68f9401cfc2a01e3fa9ea2fcdb8d"
-dependencies = [
- "darling_core",
- "quote",
- "syn 2.0.117",
-]
-
-[[package]]
 name = "dashmap"
 version = "6.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1856,12 +1803,6 @@ name = "dunce"
 version = "1.0.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "92773504d58c093f6de2459af4af33faa518c13451eb8f2b5698ed3d36e7c813"
-
-[[package]]
-name = "dyn-clone"
-version = "1.0.20"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d0881ea181b1df73ff77ffaaf9c7544ecc11e82fba9b5f27b262a3c73a332555"
 
 [[package]]
 name = "ecdsa"
@@ -2907,7 +2848,6 @@ dependencies = [
  "http",
  "http-body",
  "httparse",
- "httpdate",
  "itoa",
  "pin-project-lite",
  "smallvec",
@@ -3090,12 +3030,6 @@ name = "id-arena"
 version = "2.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3d3067d79b975e8844ca9eb072e16b31c3c1c36928edf9c6789548c524d0d954"
-
-[[package]]
-name = "ident_case"
-version = "1.0.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b9e0384b61958566e926dc50660321d12159025e767c18e043daf26b70104c39"
 
 [[package]]
 name = "idna"
@@ -3559,9 +3493,6 @@ name = "lazy_static"
 version = "1.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "bbd2bcb4c963f2ddae06a2efc7e9f3591312473c50c6685e1f298068316e66fe"
-dependencies = [
- "spin",
-]
 
 [[package]]
 name = "lazycell"
@@ -4102,7 +4033,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "071dfc062690e90b734c0b2273ce72ad0ffa95f0c74596bc250dcfd960262841"
 dependencies = [
  "autocfg",
- "libm",
 ]
 
 [[package]]
@@ -4565,12 +4495,6 @@ name = "pastey"
 version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "35fb2e5f958ec131621fdd531e9fc186ed768cbe395337403ae56c17a74c68ec"
-
-[[package]]
-name = "pastey"
-version = "0.2.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2ee67f1008b1ba2321834326597b8e186293b049a023cdef258527550b9935b4"
 
 [[package]]
 name = "path-clean"
@@ -5480,7 +5404,7 @@ dependencies = [
  "url",
  "wasm-bindgen",
  "wasm-bindgen-futures",
- "wasm-streams 0.4.2",
+ "wasm-streams",
  "web-sys",
  "webpki-roots",
 ]
@@ -5518,14 +5442,12 @@ dependencies = [
  "sync_wrapper",
  "tokio",
  "tokio-rustls",
- "tokio-util",
  "tower",
  "tower-http",
  "tower-service",
  "url",
  "wasm-bindgen",
  "wasm-bindgen-futures",
- "wasm-streams 0.5.0",
  "web-sys",
 ]
 
@@ -5588,52 +5510,8 @@ dependencies = [
  "cfg-if",
  "getrandom 0.2.17",
  "libc",
- "untrusted 0.9.0",
+ "untrusted",
  "windows-sys 0.52.0",
-]
-
-[[package]]
-name = "rmcp"
-version = "1.5.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "67d69668de0b0ccd9cc435f700f3b39a7861863cf37a15e1f304ea78688a4826"
-dependencies = [
- "async-trait",
- "base64",
- "bytes",
- "chrono",
- "futures",
- "http",
- "http-body",
- "http-body-util",
- "pastey 0.2.3",
- "pin-project-lite",
- "rand 0.10.1",
- "rmcp-macros",
- "schemars",
- "serde",
- "serde_json",
- "sse-stream",
- "thiserror 2.0.18",
- "tokio",
- "tokio-stream",
- "tokio-util",
- "tower-service",
- "tracing",
- "uuid",
-]
-
-[[package]]
-name = "rmcp-macros"
-version = "1.7.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6aefac48c364756e97f04c0401ba3231e8607882c7c1d92da0437dc16307904d"
-dependencies = [
- "darling",
- "proc-macro2",
- "quote",
- "serde_json",
- "syn 2.0.117",
 ]
 
 [[package]]
@@ -5827,7 +5705,7 @@ dependencies = [
  "aws-lc-rs",
  "ring",
  "rustls-pki-types",
- "untrusted 0.9.0",
+ "untrusted",
 ]
 
 [[package]]
@@ -5915,32 +5793,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "91c1b7e4904c873ef0710c1f407dde2e6287de2bebc1bbbf7d430bb7cbffd939"
 dependencies = [
  "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "schemars"
-version = "1.2.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a2b42f36aa1cd011945615b92222f6bf73c599a102a300334cd7f8dbeec726cc"
-dependencies = [
- "chrono",
- "dyn-clone",
- "ref-cast",
- "schemars_derive",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "schemars_derive"
-version = "1.2.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7d115b50f4aaeea07e79c1912f645c7513d81715d0420f8bc77a18c6260b307f"
-dependencies = [
- "proc-macro2",
- "quote",
- "serde_derive_internals",
- "syn 2.0.117",
 ]
 
 [[package]]
@@ -6161,17 +6013,6 @@ name = "serde_derive"
 version = "1.0.228"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d540f220d3187173da220f885ab66608367b6574e925011a9353e4badda91d79"
-dependencies = [
- "proc-macro2",
- "quote",
- "syn 2.0.117",
-]
-
-[[package]]
-name = "serde_derive_internals"
-version = "0.29.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "18d26a20a969b9e3fdf2fc2d9f21eda6c40e2de84c9408bb5d3b05d499aae711"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -6441,19 +6282,6 @@ checksum = "d91ed6c858b01f942cd56b37a94b3e0a1798290327d1236e4d9cf4eaca44d29d"
 dependencies = [
  "base64ct",
  "der",
-]
-
-[[package]]
-name = "sse-stream"
-version = "0.2.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f3962b63f038885f15bce2c6e02c0e7925c072f1ac86bb60fd44c5c6b762fb72"
-dependencies = [
- "bytes",
- "futures-util",
- "http-body",
- "http-body-util",
- "pin-project-lite",
 ]
 
 [[package]]
@@ -6857,7 +6685,6 @@ dependencies = [
  "futures-core",
  "pin-project-lite",
  "tokio",
- "tokio-util",
 ]
 
 [[package]]
@@ -6869,7 +6696,6 @@ dependencies = [
  "bytes",
  "futures-core",
  "futures-sink",
- "futures-util",
  "pin-project-lite",
  "tokio",
 ]
@@ -7046,7 +6872,6 @@ dependencies = [
  "tower",
  "tower-layer",
  "tower-service",
- "tracing",
  "url",
 ]
 
@@ -7068,7 +6893,6 @@ version = "0.1.44"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "63e71662fa4b2a2c3a26f570f037eb95bb1f85397f3cd8076caed2f026a6d100"
 dependencies = [
- "log",
  "pin-project-lite",
  "tracing-attributes",
  "tracing-core",
@@ -7368,12 +7192,6 @@ dependencies = [
 
 [[package]]
 name = "untrusted"
-version = "0.7.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a156c684c91ea7d62626509bce3cb4e1d9ed5c4d978f7b4352658f96a4c26b4a"
-
-[[package]]
-name = "untrusted"
 version = "0.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8ecb6da28b8a351d773b68d5825ac39017e680750f980f3a1a85cd8dd28a47c1"
@@ -7628,19 +7446,6 @@ name = "wasm-streams"
 version = "0.4.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "15053d8d85c7eccdbefef60f06769760a563c7f0a9d6902a13d35c7800b0ad65"
-dependencies = [
- "futures-util",
- "js-sys",
- "wasm-bindgen",
- "wasm-bindgen-futures",
- "web-sys",
-]
-
-[[package]]
-name = "wasm-streams"
-version = "0.5.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9d1ec4f6517c9e11ae630e200b2b65d193279042e28edd4a2cda233e46670bbb"
 dependencies = [
  "futures-util",
  "js-sys",

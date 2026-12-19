@@ -32,6 +32,7 @@
 
 pub mod android;
 pub mod common;
+#[cfg(feature = "extension-bundling")]
 mod extensions;
 pub mod ios;
 pub mod linux;

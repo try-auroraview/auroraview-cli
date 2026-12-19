@@ -227,3 +227,121 @@ fn invalid_static_entry_leaves_no_executable(#[case] kind: &str) {
         .is_err());
     assert!(!temp.path().join("out").exists());
 }
+
+#[cfg(feature = "extension-bundling")]
+#[rstest]
+fn bundles_local_extension_in_the_client_overlay() {
+    let temp = tempfile::tempdir().unwrap();
+    let extension = temp.path().join("notes");
+    fs::create_dir(&extension).unwrap();
+    let manifest = br#"{"manifest_version":3,"name":"Notes","version":"1.0"}"#;
+    fs::write(extension.join("manifest.json"), manifest).unwrap();
+    let mut config = PackConfig::url("https://example.com")
+        .with_output("client")
+        .with_output_dir(temp.path());
+    config.extensions.bundle = true;
+    config.extensions.local.push(extension);
+
+    let result = PackManager::new()
+        .with_runtime(std::env::current_exe().unwrap())
+        .pack(&config)
+        .unwrap();
+    let overlay = OverlayReader::read(&result.executable).unwrap().unwrap();
+    assert!(overlay.assets.contains(&(
+        "extensions/notes/manifest.json".to_string(),
+        manifest.to_vec(),
+    )));
+}
+
+#[cfg(not(feature = "extension-bundling"))]
+#[rstest]
+#[case(false)]
+#[case(true)]
+fn runtime_extensions_do_not_require_pack_time_collection(#[case] bundle: bool) {
+    let temp = tempfile::tempdir().unwrap();
+    let mut config = PackConfig::url("https://example.com")
+        .with_output("client")
+        .with_output_dir(temp.path());
+    config.extensions.enabled = true;
+    config.extensions.bundle = bundle;
+    if !bundle {
+        config.extensions.local.push(temp.path().join("unused"));
+    }
+    let output = PackManager::new()
+        .with_runtime(std::env::current_exe().unwrap())
+        .pack(&config)
+        .unwrap();
+    let overlay = OverlayReader::read(&output.executable).unwrap().unwrap();
+    assert!(overlay.config.extensions.enabled);
+    assert_eq!(overlay.config.extensions.bundle, bundle);
+    assert!(overlay.assets.is_empty());
+}
+
+#[cfg(not(feature = "extension-bundling"))]
+#[rstest]
+fn rejects_extension_sources_added_by_hooks_before_target_dispatch() {
+    use auroraview_pack::{PackHook, PackPlugin};
+    struct AddExtension;
+    impl PackPlugin for AddExtension {
+        fn name(&self) -> &'static str {
+            "add-extension"
+        }
+        fn hooks(&self) -> Vec<PackHook> {
+            vec![PackHook::BeforeTarget]
+        }
+        fn on_hook(&self, _: PackHook, ctx: &mut PackContext) -> PackResult<()> {
+            ctx.extensions.push("notes".into());
+            Ok(())
+        }
+    }
+    let temp = tempfile::tempdir().unwrap();
+    let mut registry = PluginRegistry::new();
+    registry.register_target_packer(Arc::new(RuntimeProbe));
+    registry.register_plugin(Arc::new(AddExtension));
+    let error = PackManager::with_registry(registry)
+        .with_runtime(std::env::current_exe().unwrap())
+        .pack(&PackConfig::url("https://example.com").with_output_dir(temp.path()))
+        .unwrap_err();
+    assert!(error.to_string().contains("extension-bundling"));
+}
+
+#[cfg(not(feature = "extension-bundling"))]
+#[rstest]
+#[case(r#"local = ["notes"]"#, PackTarget::current())]
+#[case(
+    r#"remote = [{ id = "notes", url = "https://example.invalid/notes.zip" }]"#,
+    PackTarget::current()
+)]
+#[case(r#"local = ["notes"]"#, PackTarget::Android)]
+fn requested_extension_requires_bundler_before_replacing_client(
+    #[case] sources: &str,
+    #[case] target: PackTarget,
+) {
+    let temp = tempfile::tempdir().unwrap();
+    let name = format!("client{}", std::env::consts::EXE_SUFFIX);
+    let output = temp.path().join(&name);
+    fs::write(&output, b"previous client").unwrap();
+    let manifest = auroraview_pack::Manifest::parse(&format!(
+        r#"
+[package]
+name = "client"
+title = "Client"
+[frontend]
+url = "https://example.com"
+[extensions]
+bundle = true
+{sources}
+"#
+    ))
+    .unwrap();
+    let config = PackConfig::from_manifest(&manifest, temp.path())
+        .unwrap()
+        .with_output_dir(temp.path());
+
+    let error = PackManager::new()
+        .with_runtime(std::env::current_exe().unwrap())
+        .pack_for_target(&config, target)
+        .unwrap_err();
+    assert!(error.to_string().contains("extension-bundling"));
+    assert_eq!(fs::read(output).unwrap(), b"previous client");
+}

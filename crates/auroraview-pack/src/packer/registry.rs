@@ -68,6 +68,7 @@ impl PluginRegistry {
         ));
 
         // Register built-in plugins
+        #[cfg(feature = "extension-bundling")]
         registry.register_plugin(Arc::new(ExtensionBundlerPlugin));
         registry.register_plugin(Arc::new(LicenseBundlerPlugin));
         registry.register_plugin(Arc::new(CollectPlugin::new(std::path::PathBuf::from("."))));
@@ -162,8 +163,10 @@ impl PluginRegistry {
 ///
 /// Runs during `BeforeOverlay` to collect local and pre-cached store
 /// extension files into the overlay assets under `extensions/<id>/`.
+#[cfg(feature = "extension-bundling")]
 struct ExtensionBundlerPlugin;
 
+#[cfg(feature = "extension-bundling")]
 impl PackPlugin for ExtensionBundlerPlugin {
     fn name(&self) -> &'static str {
         "extension-bundler"
@@ -309,6 +312,7 @@ impl PackPlugin for LicenseBundlerPlugin {
 }
 
 /// Recursively add a directory's contents to an overlay
+#[cfg(feature = "extension-bundling")]
 fn add_dir_to_overlay(
     dir: &std::path::Path,
     prefix: &str,

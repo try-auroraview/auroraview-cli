@@ -90,10 +90,11 @@ ico = "0.5"
 
 # Code protection (optional) - uses sibling submodule
 auroraview-protect = { path = "../auroraview-protect", optional = true }
-auroraview-extensions = { git = "https://github.com/try-auroraview/auroraview.git", rev = "08a18735741cd83d8e23d522a78e2c70a67d7b97" }
+auroraview-extensions = { optional = true, git = "https://github.com/try-auroraview/auroraview.git", rev = "92d2be8d8943db5ddd0cd0e55fe398f86f21fd9f" }
 
 [features]
-default = []
+default = ["extension-bundling"]
+extension-bundling = ["dep:auroraview-extensions"]
 # Packaging command without a window, event loop, or Python bindings.
 cli = ["dep:anyhow", "dep:clap"]
 # Enable Python code protection

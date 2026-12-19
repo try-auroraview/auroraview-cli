@@ -16,6 +16,45 @@ use auroraview_pack::builder::{
 use auroraview_pack::PackError;
 use tempfile::tempdir;
 
+#[rstest::rstest]
+#[case(Box::new(WinBuilder::new()))]
+#[case(Box::new(MacBuilder::new()))]
+#[case(Box::new(LinuxBuilder::new()))]
+fn desktop_builders_report_compiled_extension_support(#[case] builder: Box<dyn Builder>) {
+    assert_eq!(
+        builder
+            .capabilities()
+            .contains(&BuilderCapability::Extensions),
+        cfg!(feature = "extension-bundling")
+    );
+}
+
+#[cfg(not(feature = "extension-bundling"))]
+#[rstest::rstest]
+#[case(Box::new(WinBuilder::new()))]
+#[case(Box::new(WeChatBuilder::new()))]
+fn direct_builder_rejects_extension_sources_before_writing(#[case] builder: Box<dyn Builder>) {
+    use auroraview_pack::builder::common::LocalExtension;
+    let temp = tempdir().unwrap();
+    let mut ctx = minimal_build_context(builder.id(), temp.path().to_owned());
+    ctx.config.extensions.enabled = true;
+    ctx.config.extensions.local.push(LocalExtension {
+        path: temp.path().join("notes"),
+        name: None,
+    });
+    assert!(builder
+        .validate(&ctx)
+        .unwrap_err()
+        .to_string()
+        .contains("extension-bundling"));
+    assert!(builder
+        .build(&mut ctx)
+        .unwrap_err()
+        .to_string()
+        .contains("extension-bundling"));
+    assert_eq!(fs::read_dir(temp.path()).unwrap().count(), 0);
+}
+
 fn minimal_build_config(platform: &str, output_dir: PathBuf) -> BuildConfig {
     BuildConfig {
         version: 1,

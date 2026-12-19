@@ -119,6 +119,7 @@ impl Builder for WeChatBuilder {
     }
 
     fn validate(&self, ctx: &BuildContext) -> BuildResult<()> {
+        ctx.check_extension_bundling()?;
         // Check app_id
         if self.app_id.is_none() && ctx.config.app.identifier.is_none() {
             return Err(PackError::Config(
@@ -129,6 +130,7 @@ impl Builder for WeChatBuilder {
     }
 
     fn build(&self, ctx: &mut BuildContext) -> BuildResult<BuildOutput> {
+        ctx.check_extension_bundling()?;
         self.check_tools()?;
         let cli = self.get_cli()?;
 

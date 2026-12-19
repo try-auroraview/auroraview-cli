@@ -16,7 +16,7 @@ check-runtime:
     vx cargo check --locked -p auroraview-cli --all-targets
 
 test-runtime:
-    vx --with python cargo test --locked -p auroraview-cli --features test-helpers --test packed_tests --test packed_assets_tests --test packed_startup_tests --test packed_backend_tests
+    vx --with python cargo test --locked -p auroraview-cli --features test-helpers --test packed_tests --test packed_assets_tests --test packed_startup_tests --test packed_backend_tests --test packed_console_tests
 
 test:
     vx cargo test --locked -p auroraview-pack --features cli --tests

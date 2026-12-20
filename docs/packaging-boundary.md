@@ -176,14 +176,14 @@ directory.
 ```
 
 Use `auroraview-cli inspect path/to/output/auroraview-client.exe` to inspect
-the overlay. A resource build should report the loading page bridge through the
-overlay and the ignored `core_asset_contract_tests` test should pass against
-the resource build. `inspect` validates overlay files only. The ignored test
-calls `auroraview_assets::list_assets` and `get_page_html` from the compiled
-runtime dependency, which verifies the embedded loading HTML, JavaScript and
-CSS. A no-resource build should report zero Core assets and use the direct
-FullStack navigation path. Both variants use the same frontend and backend
-overlay contract.
+the overlay (`inspect` validates overlay files only and reports a loading page
+entry only when `loading/index.html` is bundled in the overlay). For a resource
+build, run the ignored `core_asset_contract_tests` test to verify the compiled
+runtime dependency: it calls `auroraview_assets::list_assets` and
+`get_page_html` to verify the embedded loading HTML, JavaScript and CSS. A
+no-resource build should report zero Core assets and use the direct FullStack
+navigation path. Both variants use the same frontend and backend overlay
+contract.
 
 ## Core and host integration
 

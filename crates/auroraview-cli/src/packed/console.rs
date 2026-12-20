@@ -36,12 +36,19 @@ pub fn attach_parent_console() -> bool {
     }
     for (stream, redirect) in streams.into_iter().zip(redirected) {
         let handle = redirect.or_else(|| {
-            let file = if stream == STD_INPUT_HANDLE {
-                OpenOptions::new().read(true).open("CONIN$")
+            let path = if stream == STD_INPUT_HANDLE {
+                "CONIN$"
             } else {
-                OpenOptions::new().write(true).open("CONOUT$")
+                "CONOUT$"
             };
-            file.ok().map(OwnedHandle::from)
+            // Console queries (e.g. GetConsoleMode / GetConsoleScreenBufferInfo)
+            // require both read and write access on CONIN$/CONOUT$.
+            OpenOptions::new()
+                .read(true)
+                .write(true)
+                .open(path)
+                .ok()
+                .map(OwnedHandle::from)
         });
         if let Some(handle) = handle {
             // SetStdHandle borrows the handle for the lifetime of this process.

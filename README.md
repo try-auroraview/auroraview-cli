@@ -1,13 +1,27 @@
 # AuroraView CLI and packaging
 
-Independent workspace for `auroraview-cli`, `auroraview-pack` and
-`auroraview-protect`, extracted with Git history from AuroraView according to
-RFC 0020. Runtime Core baseline: `08a18735741cd83d8e23d522a78e2c70a67d7b97`.
+[try-auroraview](https://github.com/try-auroraview) · [Website](https://try-auroraview.github.io/) · [Core Repo](https://github.com/try-auroraview/auroraview) · [Packaging Boundary](docs/packaging-boundary.md) · [llms.txt](https://try-auroraview.github.io/llms.txt)
 
-The WebView runtime, desktop plugins, assets and telemetry remain external,
-pinned Git dependencies. No checkout of the Core repository is required.
+Independent Rust workspace for `auroraview-cli`, `auroraview-pack`, and
+`auroraview-protect`, extracted with Git history from
+[`try-auroraview/auroraview`](https://github.com/try-auroraview/auroraview)
+according to RFC 0020. Runtime Core baseline:
+`08a18735741cd83d8e23d522a78e2c70a67d7b97`.
+
+## Workspace & provenance
+
+The WebView runtime, desktop plugins, assets, and telemetry remain external,
+pinned Git dependencies. No local checkout of the Core repository is required.
 `PROVENANCE.json` records the extraction baseline; `migration/commit-map.txt`
-maps original commits to the retained history. Zero hashes mark pruned commits.
+maps original commits to the retained history (zero hashes mark pruned commits).
+
+| Crate | Role |
+| --- | --- |
+| [`crates/auroraview-cli`](crates/auroraview-cli) | Standalone WebView client binary and CLI entry point |
+| [`crates/auroraview-pack`](crates/auroraview-pack) | Console packager for static and Python-backed standalone bundles |
+| [`crates/auroraview-protect`](crates/auroraview-protect) | Packaging protection helpers |
+
+## Build and test
 
 ```powershell
 vx just build
@@ -20,8 +34,10 @@ vx just build-runtime
 
 The console packager takes an explicit native runtime. It does not create a
 window or depend on a DCC host. Standalone Python bundles include the interpreter,
-application code and installed dependencies. The target Windows machine needs
+application code, and installed dependencies. The target Windows machine needs
 WebView2 but does not need a Python installation or development tools.
+
+## Packaging examples
 
 For a self-contained HTML/JavaScript application, no Python is bundled:
 
@@ -30,8 +46,10 @@ vx just pack --runtime path/to/auroraview-cli.exe --frontend examples/static_cli
 ```
 
 Use `--frontend path/to/dist` for a built frontend containing `index.html` and
-relative assets. See `docs/packaging-boundary.md`, `examples/static_client/`
-and `examples/standalone_client/` for the build contract and runnable clients.
+relative assets. See [`docs/packaging-boundary.md`](docs/packaging-boundary.md),
+[`examples/static_client/`](examples/static_client/), and
+[`examples/standalone_client/`](examples/standalone_client/) for the build
+contract and runnable clients.
 
 Add simple custom logic and styling without a Python backend:
 
@@ -45,7 +63,13 @@ Manifest `[inject].js` and `.css` paths resolve relative to the manifest.
 and override the corresponding manifest injection. The generated client embeds
 the source text and needs none of those files alongside its executable.
 
+## Self-update contract
+
 `self-update` reads releases from this repository using `auroraview-cli-vX.Y.Z`
-tags and the existing `auroraview-cli-X.Y.Z-<platform>` archive names. It never
-replaces the independent client with a Core repository release. This PR does
-not publish a release; until one exists, update checks report no release found.
+tags and the `auroraview-cli-X.Y.Z-<platform>` archive names. It never replaces
+the independent client with a Core repository release. Until a matching release
+is published on this repository, update checks report no release found.
+
+## License
+
+MIT; see [LICENSE](LICENSE).

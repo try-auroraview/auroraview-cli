@@ -44,6 +44,7 @@
 //! ```
 
 mod desktop;
+#[cfg(feature = "extension-bundling")]
 mod extensions;
 mod hooks;
 mod miniprogram;
@@ -130,6 +131,8 @@ impl PackManager {
         config: &PackConfig,
         target: PackTarget,
     ) -> PackResult<PackOutput> {
+        crate::config::check_extension_bundling(config.extensions.bundles_sources())?;
+
         // Create pack context
         let mut context = PackContext::new(config.clone(), target);
         context.runtime_executable = self
@@ -192,6 +195,9 @@ impl PackManager {
         // Before target
         self.registry.run_hooks(PackHook::BeforeTarget, context)?;
 
+        crate::config::check_extension_bundling(
+            context.config.extensions.bundles_sources() || !context.extensions.is_empty(),
+        )?;
         context.config.resolve_injection_files()?;
 
         // Execute target-specific pack

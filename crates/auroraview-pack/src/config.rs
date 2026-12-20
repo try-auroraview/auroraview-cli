@@ -282,6 +282,21 @@ pub struct ExtensionsRuntimeConfig {
     pub remote: Vec<ExtensionRemoteSource>,
 }
 
+impl ExtensionsRuntimeConfig {
+    pub(crate) fn bundles_sources(&self) -> bool {
+        self.bundle && !(self.local.is_empty() && self.remote.is_empty())
+    }
+}
+
+pub(crate) fn check_extension_bundling(requested: bool) -> PackResult<()> {
+    if requested && !cfg!(feature = "extension-bundling") {
+        return Err(crate::PackError::Config(
+            "Bundling browser extensions requires the extension-bundling feature".into(),
+        ));
+    }
+    Ok(())
+}
+
 /// Remote extension source configuration
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct ExtensionRemoteSource {

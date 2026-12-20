@@ -26,10 +26,19 @@ mod backend;
 mod cli;
 mod console;
 mod events;
+
+#[cfg(feature = "test-helpers")]
+#[doc(hidden)]
+pub use backend::{start_python_backend_with_ipc, PythonBackend};
+#[cfg(feature = "test-helpers")]
+#[doc(hidden)]
+pub use events::UserEvent;
 mod extract;
 mod license;
 mod render;
 mod run;
+#[doc(hidden)]
+pub mod startup;
 mod utils;
 mod warmup;
 mod webview;

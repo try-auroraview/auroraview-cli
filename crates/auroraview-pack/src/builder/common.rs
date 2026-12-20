@@ -70,6 +70,18 @@ impl BuildContext {
             .and_then(|v| serde_json::from_value(v.clone()).ok())
     }
 
+    pub(crate) fn check_extension_bundling(&self) -> BuildResult<()> {
+        if !cfg!(feature = "extension-bundling") {
+            let bundled = self.config.extensions.has_extensions()
+                || !self.extensions.is_empty()
+                || self
+                    .get_metadata::<crate::PackConfig>("pack_config")
+                    .is_some_and(|c| c.extensions.bundles_sources());
+            crate::config::check_extension_bundling(bundled)?;
+        }
+        Ok(())
+    }
+
     /// Create temp directory
     pub fn ensure_temp_dir(&self) -> BuildResult<()> {
         std::fs::create_dir_all(&self.temp_dir)?;

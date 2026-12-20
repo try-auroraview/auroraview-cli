@@ -92,6 +92,13 @@ pub fn resolve_packed_capture_file_drop(overlay_value: bool) -> bool {
     }
 }
 
+/// Whether the embedded Loading page contains its compiled JavaScript bridge.
+pub(crate) fn has_embedded_loading_bridge() -> bool {
+    let html_available = auroraview_assets::get_page_html(auroraview_assets::Page::Loading).is_ok();
+    let assets = auroraview_assets::list_assets();
+    super::startup::has_compiled_loading_bridge(html_available, &assets)
+}
+
 /// Run WebView from overlay data
 ///
 /// Note: This function uses event_loop.run() which never returns.
@@ -101,6 +108,8 @@ pub fn run_packed_webview(overlay: OverlayData, mut metrics: PackedMetrics) -> R
     let overlay = Arc::new(overlay);
     let config = &overlay.config;
     let is_fullstack = matches!(config.mode, PackMode::FullStack { .. });
+    let has_loading_bridge = has_embedded_loading_bridge();
+    let mut navigation = super::startup::NavigationGate::new(has_loading_bridge);
 
     tracing::info!(
         "[Rust] Pack mode: {:?}, is_fullstack: {}",
@@ -168,59 +177,9 @@ pub fn run_packed_webview(overlay: OverlayData, mut metrics: PackedMetrics) -> R
     // Track loading state for FullStack mode
     let loading_screen_ready = Arc::new(AtomicBool::new(false));
     let python_ready = Arc::new(AtomicBool::new(false));
+    let startup = Arc::new(super::startup::StartupState::default());
     let waiting_for_python = Arc::new(AtomicBool::new(needs_python_backend));
     let registered_handlers: Arc<RwLock<Vec<String>>> = Arc::new(RwLock::new(Vec::new()));
-
-    // Ready timeout guard for packed FullStack
-    if needs_python_backend {
-        let python_ready_for_timeout = python_ready.clone();
-        let proxy_for_timeout = proxy.clone();
-        let backend_for_timeout = python_backend_state.clone();
-        std::thread::spawn(move || {
-            std::thread::sleep(std::time::Duration::from_secs(10));
-            let is_ready = python_ready_for_timeout.load(Ordering::Relaxed);
-            if !is_ready {
-                tracing::warn!("[Rust] Python backend not ready after 10s, showing warning...");
-                let _ = proxy_for_timeout.send_event(UserEvent::BackendError {
-                    message: "Python backend initialization taking longer than expected..."
-                        .to_string(),
-                    source: "startup".to_string(),
-                });
-                let _ = proxy_for_timeout.send_event(UserEvent::LoadingUpdate {
-                    progress: None,
-                    text: Some("Backend initialization slow, please wait...".to_string()),
-                    step_id: None,
-                    step_text: None,
-                    step_status: None,
-                });
-
-                std::thread::sleep(std::time::Duration::from_secs(20));
-                let is_ready_final = python_ready_for_timeout.load(Ordering::Relaxed);
-                if !is_ready_final {
-                    let stderr = backend_for_timeout
-                        .read()
-                        .ok()
-                        .and_then(|backend| {
-                            backend.as_ref().map(|backend| backend.get_last_stderr())
-                        })
-                        .unwrap_or_default();
-                    tracing::error!(
-                        "[Rust] Python backend ready timeout after 30s, showing error page"
-                    );
-                    let _ = proxy_for_timeout.send_event(UserEvent::ShowError {
-                        code: 503,
-                        title: "Backend Initialization Failed".to_string(),
-                        message: "The Python backend failed to initialize within the expected time.\n\nThis could be caused by:\n- Missing Python dependencies\n- Syntax errors in your application code\n- Import errors in your modules".to_string(),
-                        details: Some(format!("The backend process may have crashed or is stuck.\nCheck the console output for more details.\n\n{stderr}")),
-                        source: "python".to_string(),
-                    });
-                    let _ = proxy_for_timeout.send_event(UserEvent::PythonReady {
-                        handlers: Vec::new(),
-                    });
-                }
-            }
-        });
-    }
 
     // Create window
     let mut window_builder = tao::window::WindowBuilder::new()
@@ -486,30 +445,33 @@ pub fn run_packed_webview(overlay: OverlayData, mut metrics: PackedMetrics) -> R
         let python_config = python.clone();
         let proxy_for_backend = proxy.clone();
         let backend_state_for_start = python_backend_state.clone();
+        let startup = startup.clone();
 
         std::thread::spawn(move || {
             let mut backend_metrics = PackedMetrics::default();
-            match start_python_backend_with_ipc(
+            let events = proxy_for_backend.clone();
+            if let Err(e) = start_python_backend_with_ipc(
                 overlay_for_backend.as_ref(),
                 &python_config,
-                proxy_for_backend.clone(),
+                move |event| events.send_event(event),
                 &mut backend_metrics,
+                startup.clone(),
+                |backend| {
+                    *backend_state_for_start
+                        .write()
+                        .map_err(|_| anyhow::anyhow!("Python backend state lock poisoned"))? =
+                        Some(backend);
+                    Ok(())
+                },
             ) {
-                Ok(backend) => {
-                    if let Ok(mut state) = backend_state_for_start.write() {
-                        *state = Some(Arc::new(backend));
-                    } else {
-                        tracing::error!("Failed to store Python backend state: lock poisoned");
-                    }
-                }
-                Err(e) => {
-                    tracing::error!("Failed to start Python backend: {}", e);
-                    let _ = proxy_for_backend.send_event(UserEvent::BackendError {
-                        message: format!("Failed to start Python backend: {}", e),
-                        source: "startup".to_string(),
-                    });
-                    let _ = proxy_for_backend.send_event(UserEvent::PythonReady {
-                        handlers: Vec::new(),
+                tracing::error!("Failed to start Python backend: {}", e);
+                if startup.fail() {
+                    let _ = proxy_for_backend.send_event(UserEvent::ShowError {
+                        code: 503,
+                        title: "Backend Initialization Failed".to_string(),
+                        message: format!("Failed to start Python backend: {e}"),
+                        details: None,
+                        source: "python".to_string(),
                     });
                 }
             }
@@ -549,7 +511,7 @@ pub fn run_packed_webview(overlay: OverlayData, mut metrics: PackedMetrics) -> R
     if needs_python_backend {
         let backend_state_for_monitor = python_backend_state.clone();
         let proxy_for_monitor = proxy.clone();
-        let python_ready_for_monitor = python_ready.clone();
+        let startup_for_monitor = startup.clone();
         std::thread::spawn(move || {
             std::thread::sleep(std::time::Duration::from_secs(1));
 
@@ -573,7 +535,14 @@ pub fn run_packed_webview(overlay: OverlayData, mut metrics: PackedMetrics) -> R
                 if !backend.is_alive() {
                     let exit_code = backend.get_exit_code();
                     let stderr_output = backend.get_last_stderr();
-                    let during_startup = !python_ready_for_monitor.load(Ordering::Relaxed);
+                    // The handshake reader owns all pre-ready failure reporting.
+                    if startup_for_monitor.is_starting() {
+                        continue;
+                    }
+                    if !startup_for_monitor.is_ready() {
+                        break;
+                    }
+                    let during_startup = false;
 
                     tracing::error!(
                         "[ProcessMonitor] Python process crashed! exit_code={:?}, during_startup={}, stderr_len={}",
@@ -600,6 +569,24 @@ pub fn run_packed_webview(overlay: OverlayData, mut metrics: PackedMetrics) -> R
     let window = std::rc::Rc::new(std::cell::RefCell::new(window));
     let window_for_event = window.clone();
 
+    let navigate_to_app = {
+        move |wv: &wry::WebView| {
+            #[cfg(target_os = "windows")]
+            let target_url = "https://auroraview.localhost/index.html";
+            #[cfg(not(target_os = "windows"))]
+            let target_url = "auroraview://localhost/index.html";
+
+            tracing::info!("[Rust] Navigating to application: {}", target_url);
+            wv.load_url(target_url)
+        }
+    };
+
+    if is_fullstack && !has_loading_bridge {
+        tracing::warn!(
+            "[packed.startup] embedded Loading page is unavailable, direct navigation will follow PythonReady"
+        );
+    }
+
     // Run event loop
     event_loop.run(move |event, _, control_flow| {
         *control_flow = ControlFlow::Wait;
@@ -609,6 +596,7 @@ pub fn run_packed_webview(overlay: OverlayData, mut metrics: PackedMetrics) -> R
                 event: tao::event::WindowEvent::CloseRequested,
                 ..
             } => {
+                startup.fail();
                 if let Ok(router) = plugin_router.read() {
                     let request = PluginRequest::new("process", "kill_all", serde_json::json!({}));
                     let _ = router.handle(request);
@@ -628,6 +616,7 @@ pub fn run_packed_webview(overlay: OverlayData, mut metrics: PackedMetrics) -> R
                     match user_event {
                         UserEvent::LoadingScreenReady => {
                             tracing::info!("[Rust] Loading screen is ready (DOM rendered)");
+                            navigation.observe(super::startup::NavigationEvent::LoadingScreenReady);
                             loading_screen_ready.store(true, Ordering::Relaxed);
                             if python_ready.load(Ordering::Relaxed) {
                                 let script = r#"
@@ -642,6 +631,11 @@ pub fn run_packed_webview(overlay: OverlayData, mut metrics: PackedMetrics) -> R
                         }
                         UserEvent::PythonReady { handlers } => {
                             tracing::info!("[Rust] Python backend ready with {} handlers", handlers.len());
+                            if !startup.is_ready() {
+                                return;
+                            }
+                            let should_navigate = navigation
+                                .observe(super::startup::NavigationEvent::BackendReady);
                             python_ready.store(true, Ordering::Relaxed);
 
                             if let Ok(mut stored) = registered_handlers.write() {
@@ -663,31 +657,26 @@ pub fn run_packed_webview(overlay: OverlayData, mut metrics: PackedMetrics) -> R
                                 "#;
                                 let _ = wv.evaluate_script(script);
                             }
+                            if is_fullstack && should_navigate {
+                                waiting_for_python.store(false, Ordering::Relaxed);
+                                if let Err(error) = navigate_to_app(&wv) {
+                                    tracing::error!("[Rust] Failed to navigate to application: {}", error);
+                                    navigation.navigation_failed();
+                                }
+                            }
                         }
                         UserEvent::NavigateToApp => {
+                            if needs_python_backend && !python_ready.load(Ordering::Relaxed) {
+                                return;
+                            }
                             tracing::info!("[Rust] Frontend requested navigation to app");
-                            waiting_for_python.store(false, Ordering::Relaxed);
-                            let do_navigate = |wv: &wry::WebView| {
-                                #[cfg(target_os = "windows")]
-                                let target_url = "https://auroraview.localhost/index.html";
-                                #[cfg(not(target_os = "windows"))]
-                                let target_url = "auroraview://localhost/index.html";
-
-                                tracing::info!("[Rust] Navigating to: {}", target_url);
-                                match wv.load_url(target_url) {
-                                    Ok(_) => {
-                                        tracing::info!("[Rust] Navigation initiated successfully");
-                                    }
-                                    Err(e) => {
-                                        tracing::error!("[Rust] Failed to navigate to application: {}", e);
-                                        capture_packed_sentry(
-                                            "error",
-                                            &format!("[packed.navigation] failed to navigate to app: {}", e),
-                                        );
-                                    }
+                            if navigation.observe(super::startup::NavigationEvent::NavigateToApp) {
+                                waiting_for_python.store(false, Ordering::Relaxed);
+                                if let Err(error) = navigate_to_app(&wv) {
+                                    tracing::error!("[Rust] Failed to navigate to application: {}", error);
+                                    navigation.navigation_failed();
                                 }
-                            };
-                            do_navigate(&wv);
+                            }
                         }
                         UserEvent::PageReady => {
                             tracing::info!("[Rust] Page ready - re-registering API methods");
@@ -874,6 +863,7 @@ pub fn run_packed_webview(overlay: OverlayData, mut metrics: PackedMetrics) -> R
                             }
                         }
                         UserEvent::CloseWindow => {
+                            startup.fail();
                             if let Ok(router) = plugin_router.read() {
                                 let request = PluginRequest::new("process", "kill_all", serde_json::json!({}));
                                 let _ = router.handle(request);

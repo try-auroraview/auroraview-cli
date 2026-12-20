@@ -11,28 +11,27 @@ use std::collections::HashSet;
 use std::fs;
 use std::io::{BufRead, BufReader, Write};
 use std::path::PathBuf;
-use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
+use std::process::{Child, ChildStdin, Command, Stdio};
 
 use std::sync::{
     atomic::{AtomicBool, Ordering},
-    mpsc, Arc, Mutex,
+    Arc, Mutex,
 };
 
 use std::thread;
 use std::time::{Duration, Instant};
 
-use tao::event_loop::EventLoopProxy;
-
 use super::events::UserEvent;
 use super::extract::{extract_lib_packages, extract_resources_parallel, extract_standalone_python};
+use super::startup::{read_ready, PongDeadline, StartupState};
 use super::utils::{build_module_search_paths, get_python_extract_dir_with_hash};
 
 /// Python backend handle for IPC communication
 ///
 /// Uses ipckit's `ShutdownState` for graceful shutdown coordination.
 pub struct PythonBackend {
-    process: Mutex<Child>,
-    stdin: Arc<Mutex<ChildStdin>>,
+    process: Arc<Mutex<Child>>,
+    stdin: Arc<Mutex<Option<ChildStdin>>>,
     /// Shutdown state from ipckit for graceful shutdown coordination
     shutdown_state: Arc<ShutdownState>,
     /// Shared storage for last stderr output (for crash diagnostics)
@@ -96,6 +95,7 @@ impl PythonBackend {
             .stdin
             .lock()
             .map_err(|e| anyhow::anyhow!("Lock error: {}", e))?;
+        let stdin = stdin.as_mut().context("Python stdin is closed")?;
         writeln!(stdin, "{}", request)?;
         stdin.flush()?;
         Ok(())
@@ -115,6 +115,20 @@ impl PythonBackend {
         {
             tracing::warn!("[Rust] Shutdown drain timeout: {:?}", e);
         }
+
+        // Let the server observe EOF before terminating an unresponsive child.
+        if let Ok(mut stdin) = self.stdin.try_lock() {
+            stdin.take();
+        }
+        if let Ok(mut process) = self.process.lock() {
+            let deadline = Instant::now() + Duration::from_millis(250);
+            while matches!(process.try_wait(), Ok(None)) && Instant::now() < deadline {
+                thread::sleep(Duration::from_millis(10));
+            }
+            if let Err(error) = super::startup::reap(&mut process) {
+                tracing::warn!("Could not reap Python backend: {error}");
+            }
+        }
     }
 
     /// Check if shutdown has been initiated
@@ -124,22 +138,28 @@ impl PythonBackend {
 }
 
 /// Start Python backend process for FullStack mode with IPC support
-pub fn start_python_backend_with_ipc(
+pub fn start_python_backend_with_ipc<F, E>(
     overlay: &OverlayData,
     python_config: &PythonBundleConfig,
-    proxy: EventLoopProxy<UserEvent>,
+    proxy: F,
     metrics: &mut PackedMetrics,
-) -> Result<PythonBackend> {
+    startup: Arc<StartupState>,
+    publish: impl FnOnce(Arc<PythonBackend>) -> Result<()>,
+) -> Result<()>
+where
+    F: Fn(UserEvent) -> std::result::Result<(), E> + Send + Clone + 'static,
+    E: std::fmt::Display,
+{
     let func_start = Instant::now();
 
     // Helper to send loading update
-    let send_loading_update = |proxy: &EventLoopProxy<UserEvent>,
+    let send_loading_update = |proxy: &F,
                                progress: Option<i32>,
                                text: Option<&str>,
                                step_id: Option<&str>,
                                step_text: Option<&str>,
                                step_status: Option<&str>| {
-        let _ = proxy.send_event(UserEvent::LoadingUpdate {
+        let _ = proxy(UserEvent::LoadingUpdate {
             progress,
             text: text.map(|s| s.to_string()),
             step_id: step_id.map(|s| s.to_string()),
@@ -649,10 +669,16 @@ pub fn start_python_backend_with_ipc(
         }
     }
 
+    anyhow::ensure!(
+        startup.is_starting(),
+        "Python backend startup already ended"
+    );
     let mut child = cmd
         .spawn()
         .with_context(|| format!("Failed to start Python backend: {}", python_exe.display()))?;
 
+    let spawned = Instant::now();
+    let deadline = spawned + Duration::from_secs(30);
     metrics.add_phase("python_spawn", spawn_start.elapsed());
     metrics.mark_python_start();
 
@@ -694,9 +720,11 @@ pub fn start_python_backend_with_ipc(
         .take()
         .ok_or_else(|| anyhow::anyhow!("Failed to get stderr"))?;
 
-    let stdin = Arc::new(Mutex::new(stdin));
+    let process = Arc::new(Mutex::new(child));
+    startup.track(process.clone(), deadline)?;
+    let stdin = Arc::new(Mutex::new(Some(stdin)));
     let ping_ready = Arc::new(AtomicBool::new(false));
-    let last_pong = Arc::new(Mutex::new(Instant::now()));
+    let last_pong = Arc::new(Mutex::new(PongDeadline::default()));
     // Shared storage for last stderr output (keep last 100 lines for crash diagnostics)
     let last_stderr: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(Vec::new()));
     let last_stderr_for_thread = last_stderr.clone();
@@ -739,13 +767,13 @@ pub fn start_python_backend_with_ipc(
             }
         }
 
-        let flush_errors = |buffer: &mut Vec<String>, proxy: &EventLoopProxy<UserEvent>| {
+        let flush_errors = |buffer: &mut Vec<String>, proxy: &F| {
             if buffer.is_empty() {
                 return;
             }
             let message = buffer.join("\n");
             buffer.clear();
-            let _ = proxy.send_event(UserEvent::BackendError {
+            let _ = proxy(UserEvent::BackendError {
                 message,
                 source: "stderr".to_string(),
             });
@@ -793,9 +821,46 @@ pub fn start_python_backend_with_ipc(
     let shutdown_state = Arc::new(ShutdownState::new());
     let shutdown_state_for_thread = Arc::clone(&shutdown_state);
 
+    publish(Arc::new(PythonBackend {
+        process,
+        stdin: stdin.clone(),
+        shutdown_state: shutdown_state.clone(),
+        last_stderr: last_stderr.clone(),
+    }))?;
+
+    // Extraction and dependency preparation happen before the child can speak.
+    // Both the reader and watchdog enforce the same post-spawn deadline.
+    let watchdog = startup.clone();
+    let notify = proxy.clone();
+    let diagnostics = last_stderr.clone();
+    thread::spawn(move || {
+        if watchdog.wait_for_deadline(spawned + Duration::from_secs(10), deadline, || {
+            let _ = notify(UserEvent::LoadingUpdate {
+                progress: None,
+                text: Some("Backend initialization slow, please wait...".into()),
+                step_id: None,
+                step_text: None,
+                step_status: None,
+            });
+        }) {
+            let _ = notify(UserEvent::ShowError {
+                code: 503,
+                title: "Backend Initialization Failed".into(),
+                message: "Python did not send a ready signal within 30 seconds of starting".into(),
+                details: diagnostics
+                    .lock()
+                    .ok()
+                    .map(|lines| lines.join("\n"))
+                    .filter(|s| !s.is_empty()),
+                source: "python".into(),
+            });
+        }
+    });
+
     // Spawn thread to wait for Python ready signal and then read responses
     // This is non-blocking so WebView can show loading screen while waiting
     // Uses ipckit's ShutdownState for graceful shutdown
+    let startup_for_ping = startup.clone();
     let ready_start = Instant::now();
     let proxy_for_loading = proxy.clone();
     let proxy_for_ready_error = proxy.clone();
@@ -803,146 +868,51 @@ pub fn start_python_backend_with_ipc(
     let proxy_for_ping = proxy.clone();
     let ping_ready_for_stdout = ping_ready.clone();
     let last_pong_for_stdout = last_pong.clone();
+    let startup_stderr = last_stderr.clone();
 
     thread::spawn(move || {
-        struct ReadyRead {
-            result: std::io::Result<usize>,
-            line: String,
-            reader: BufReader<ChildStdout>,
-        }
-
         let mut reader = BufReader::new(stdout);
-
-        let (ready_tx, ready_rx) = mpsc::channel();
-        thread::spawn(move || {
-            let mut ready_line = String::new();
-            let result = reader.read_line(&mut ready_line);
-            let _ = ready_tx.send(ReadyRead {
-                result,
-                line: ready_line,
-                reader,
-            });
-        });
-
-        let ready_read = match ready_rx.recv_timeout(Duration::from_secs(10)) {
-            Ok(value) => value,
-            Err(mpsc::RecvTimeoutError::Timeout) => {
-                tracing::error!("Python ready signal timeout");
-                let _ = proxy_for_ready_error.send_event(UserEvent::BackendError {
-                    message: "Python backend ready timeout".to_string(),
-                    source: "stdout".to_string(),
-                });
-                let _ = proxy_for_ready_error.send_event(UserEvent::PythonReady {
-                    handlers: Vec::new(),
-                });
-                match ready_rx.recv() {
-                    Ok(value) => value,
-                    Err(_) => return,
+        let handlers = read_ready(&mut reader);
+        let handlers = match handlers {
+            Ok(handlers) => handlers,
+            Err(message) => {
+                if startup.fail() {
+                    let _ = proxy_for_ready_error(UserEvent::ShowError {
+                        code: 503,
+                        title: "Backend Initialization Failed".to_string(),
+                        message,
+                        details: startup_stderr
+                            .lock()
+                            .ok()
+                            .map(|lines| lines.join("\n"))
+                            .filter(|s| !s.is_empty()),
+                        source: "python".to_string(),
+                    });
                 }
+                return;
             }
-            Err(_) => return,
         };
-
-        let reader = ready_read.reader;
-
-        // Read the first line - should be the ready signal
-        match ready_read.result {
-            Ok(0) => {
-                tracing::error!("Python process closed stdout before sending ready signal");
-                let _ = proxy_for_ready_error.send_event(UserEvent::BackendError {
-                    message: "Python stdout closed before ready signal".to_string(),
-                    source: "stdout".to_string(),
-                });
-                let _ = proxy_for_ready_error.send_event(UserEvent::PythonReady {
-                    handlers: Vec::new(),
-                });
-                return;
-            }
-            Ok(_) => {
-                let ready_line_trimmed = ready_read.line.trim();
-                if let Ok(msg) = serde_json::from_str::<serde_json::Value>(ready_line_trimmed) {
-                    if msg.get("type").and_then(|v| v.as_str()) == Some("ready") {
-                        // Extract handler names from Python ready signal
-                        let handlers: Vec<String> = msg
-                            .get("handlers")
-                            .and_then(|v| v.as_array())
-                            .map(|a| {
-                                a.iter()
-                                    .filter_map(|v| v.as_str().map(String::from))
-                                    .collect()
-                            })
-                            .unwrap_or_default();
-
-                        tracing::info!(
-                            "Python backend ready with {} handlers in {:.2}ms",
-                            handlers.len(),
-                            ready_start.elapsed().as_secs_f64() * 1000.0
-                        );
-                        ping_ready_for_stdout.store(true, Ordering::SeqCst);
-
-                        tracing::debug!("Registered handlers: {:?}", handlers);
-
-                        // Update loading: Python ready, navigating to app
-                        let _ = proxy_for_loading.send_event(UserEvent::LoadingUpdate {
-                            progress: Some(95),
-                            text: Some("Application ready, loading UI...".to_string()),
-                            step_id: Some("python_init".to_string()),
-                            step_text: Some("Initializing application".to_string()),
-                            step_status: Some("completed".to_string()),
-                        });
-
-                        // Notify WebView to navigate to actual content with handlers
-                        if let Err(e) =
-                            proxy_for_stdout.send_event(UserEvent::PythonReady { handlers })
-                        {
-                            tracing::error!("Failed to send PythonReady event: {}", e);
-                        }
-                    } else {
-                        tracing::warn!(
-                            "Unexpected first message from Python (expected ready signal): {}",
-                            ready_line_trimmed
-                        );
-                        let _ = proxy_for_stdout.send_event(UserEvent::BackendError {
-                            message: format!("Unexpected ready signal: {}", ready_line_trimmed),
-                            source: "stdout".to_string(),
-                        });
-                        // Still notify ready to avoid hanging on loading screen
-                        let _ = proxy_for_stdout.send_event(UserEvent::PythonReady {
-                            handlers: Vec::new(),
-                        });
-                    }
-                } else {
-                    tracing::warn!(
-                        "Failed to parse Python ready signal: {}",
-                        ready_line_trimmed
-                    );
-                    let _ = proxy_for_stdout.send_event(UserEvent::BackendError {
-                        message: format!("Failed to parse ready signal: {}", ready_line_trimmed),
-                        source: "stdout".to_string(),
-                    });
-                    // Still notify ready to avoid hanging on loading screen
-                    let _ = proxy_for_stdout.send_event(UserEvent::PythonReady {
-                        handlers: Vec::new(),
-                    });
-                }
-            }
-            Err(e) => {
-                tracing::error!("Failed to read Python ready signal: {}", e);
-                let _ = proxy_for_ready_error.send_event(UserEvent::BackendError {
-                    message: format!("Failed to read ready signal: {}", e),
-                    source: "stdout".to_string(),
-                });
-                let _ = proxy_for_ready_error.send_event(UserEvent::PythonReady {
-                    handlers: Vec::new(),
-                });
-                return;
-            }
+        if !startup.ready() {
+            return;
         }
+        tracing::info!("Python backend ready in {:?}", ready_start.elapsed());
+        if let Ok(mut last) = last_pong_for_stdout.lock() {
+            last.refresh(Instant::now());
+        }
+        ping_ready_for_stdout.store(true, Ordering::SeqCst);
+        let _ = proxy_for_loading(UserEvent::LoadingUpdate {
+            progress: Some(95),
+            text: Some("Application ready, loading UI...".to_string()),
+            step_id: Some("python_init".to_string()),
+            step_text: Some("Initializing application".to_string()),
+            step_status: Some("completed".to_string()),
+        });
+        let _ = proxy_for_stdout(UserEvent::PythonReady { handlers });
 
         // Continue reading Python stdout and forward responses
         // Use read_until for bytes, then convert to string with lossy conversion
         // This handles non-UTF-8 bytes gracefully instead of failing
-        let mut reader = reader;
+
         let mut buf = Vec::with_capacity(8192);
 
         loop {
@@ -979,7 +949,7 @@ pub fn start_python_backend_with_ipc(
                         if let Some(id) = msg.get("id").and_then(|v| v.as_str()) {
                             if id.starts_with("__av_ping_") {
                                 if let Ok(mut last) = last_pong_for_stdout.lock() {
-                                    *last = Instant::now();
+                                    last.refresh(Instant::now());
                                 }
                                 continue;
                             }
@@ -1002,7 +972,7 @@ pub fn start_python_backend_with_ipc(
                             );
                             tracing::debug!("[Rust] Event data: {}", data_str);
 
-                            if let Err(e) = proxy_for_stdout.send_event(UserEvent::PluginEvent {
+                            if let Err(e) = proxy_for_stdout(UserEvent::PluginEvent {
                                 event: event_name.to_string(),
                                 data: data_str,
                             }) {
@@ -1021,7 +991,7 @@ pub fn start_python_backend_with_ipc(
 
                     // Regular response (API call result)
                     if let Err(e) =
-                        proxy_for_stdout.send_event(UserEvent::PythonResponse(response.to_string()))
+                        proxy_for_stdout(UserEvent::PythonResponse(response.to_string()))
                     {
                         // Check if this is an EventLoopClosed error
                         if shutdown_state_for_thread.is_shutdown() {
@@ -1061,6 +1031,9 @@ pub fn start_python_backend_with_ipc(
                 break;
             }
             if !ping_ready_for_thread.load(Ordering::SeqCst) {
+                if !startup_for_ping.is_starting() && !startup_for_ping.is_ready() {
+                    break;
+                }
                 thread::sleep(Duration::from_millis(200));
                 continue;
             }
@@ -1080,8 +1053,9 @@ pub fn start_python_backend_with_ipc(
                 let mut stdin_guard = stdin_for_ping
                     .lock()
                     .map_err(|e| anyhow::anyhow!("Lock error: {}", e))?;
-                writeln!(stdin_guard, "{}", payload)?;
-                stdin_guard.flush()?;
+                let pipe = stdin_guard.as_mut().context("Python stdin is closed")?;
+                writeln!(pipe, "{}", payload)?;
+                pipe.flush()?;
                 Ok::<(), anyhow::Error>(())
             })();
 
@@ -1101,7 +1075,7 @@ pub fn start_python_backend_with_ipc(
                 if ping_failures >= 3 {
                     // Only report error if not shutting down and not a pipe error
                     if !shutdown_for_ping.is_shutdown() && !is_pipe_error {
-                        let _ = proxy_for_ping.send_event(UserEvent::BackendError {
+                        let _ = proxy_for_ping(UserEvent::BackendError {
                             message: format!("Ping send failure: {}", e),
                             source: "stdin".to_string(),
                         });
@@ -1114,10 +1088,10 @@ pub fn start_python_backend_with_ipc(
             }
 
             if let Ok(last) = last_pong_for_thread.lock() {
-                if last.elapsed() >= Duration::from_secs(8) {
+                if last.expired(Instant::now()) {
                     // Only report timeout if not shutting down
                     if !shutdown_for_ping.is_shutdown() {
-                        let _ = proxy_for_ping.send_event(UserEvent::BackendError {
+                        let _ = proxy_for_ping(UserEvent::BackendError {
                             message: "Ping timeout: no pong from backend".to_string(),
                             source: "stdout".to_string(),
                         });
@@ -1132,10 +1106,5 @@ pub fn start_python_backend_with_ipc(
         tracing::info!("[Rust] Ping thread exiting");
     });
 
-    Ok(PythonBackend {
-        process: Mutex::new(child),
-        stdin,
-        shutdown_state,
-        last_stderr,
-    })
+    Ok(())
 }

@@ -59,7 +59,7 @@ pub enum BuilderCapability {
     PythonEmbed,
     /// Can embed Node.js runtime
     NodeEmbed,
-    /// Supports Chrome extensions
+    /// Can bundle Chrome extension sources into the application
     Extensions,
     /// Supports DevTools
     DevTools,

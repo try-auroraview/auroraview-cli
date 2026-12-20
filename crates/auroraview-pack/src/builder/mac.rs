@@ -36,6 +36,7 @@ impl Builder for MacBuilder {
             BuilderCapability::CodeSign,
             BuilderCapability::Notarize,
             BuilderCapability::PythonEmbed,
+            #[cfg(feature = "extension-bundling")]
             BuilderCapability::Extensions,
             BuilderCapability::AppStore,
         ]

@@ -19,16 +19,19 @@ path = "src/lib.rs"
 name = "auroraview-cli"
 path = "src/main.rs"
 
+[features]
+test-helpers = []
+
 [dependencies]
 # Core utilities and assets
-auroraview-core = { git = "https://github.com/try-auroraview/auroraview.git", rev = "08a18735741cd83d8e23d522a78e2c70a67d7b97", features = ["wry-builder"] }
-auroraview-telemetry = { git = "https://github.com/try-auroraview/auroraview.git", rev = "08a18735741cd83d8e23d522a78e2c70a67d7b97", features = ["sentry"] }
+auroraview-core = { git = "https://github.com/try-auroraview/auroraview.git", rev = "92d2be8d8943db5ddd0cd0e55fe398f86f21fd9f", features = ["wry-builder"] }
+auroraview-telemetry = { git = "https://github.com/try-auroraview/auroraview.git", rev = "92d2be8d8943db5ddd0cd0e55fe398f86f21fd9f", features = ["sentry"] }
 
 # Frontend assets (loading, error, browser pages)
-auroraview-assets = { git = "https://github.com/try-auroraview/auroraview.git", rev = "08a18735741cd83d8e23d522a78e2c70a67d7b97" }
+auroraview-assets = { git = "https://github.com/try-auroraview/auroraview.git", rev = "92d2be8d8943db5ddd0cd0e55fe398f86f21fd9f" }
 
 # Plugin system for built-in plugins (fs, clipboard, shell, dialog, etc.)
-auroraview-plugins = { git = "https://github.com/try-auroraview/auroraview.git", rev = "08a18735741cd83d8e23d522a78e2c70a67d7b97" }
+auroraview-plugins = { git = "https://github.com/try-auroraview/auroraview.git", rev = "92d2be8d8943db5ddd0cd0e55fe398f86f21fd9f" }
 
 # Pack functionality
 auroraview-pack = { path = "../auroraview-pack", features = ["cli", "code-protection"] }

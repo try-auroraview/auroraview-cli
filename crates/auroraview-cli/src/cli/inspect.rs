@@ -169,15 +169,17 @@ pub fn run_inspect(args: InspectArgs) -> Result<()> {
         }
     }
 
-    // Check for loading HTML
-    let has_loading = assets
-        .iter()
-        .any(|(path, _)| *path == "loading/index.html" || path.contains("loading"));
+    // The runtime's loading page is an embedded Core asset, while the overlay
+    // may also contain Python filenames containing "loading". Inspect only the
+    // canonical overlay entry and state that built-in assets are not verified
+    // from an overlay alone.
+    let has_loading = has_loading_overlay_asset(assets.iter().copied());
 
     if has_loading {
-        println!("  ✓ Loading page assets found");
+        println!("  ✓ Loading page entry found in overlay");
     } else {
-        println!("  ✗ No loading page assets (will be generated dynamically)");
+        println!("  ⚠ No loading page entry in overlay");
+        println!("    Built-in runtime loading assets require a client binary check");
     }
 
     // Check for Python files if fullstack
@@ -197,6 +199,10 @@ pub fn run_inspect(args: InspectArgs) -> Result<()> {
     println!("Inspection complete.");
 
     Ok(())
+}
+
+fn has_loading_overlay_asset<'a>(mut assets: impl Iterator<Item = &'a (String, Vec<u8>)>) -> bool {
+    assets.any(|(path, _)| path == "loading/index.html")
 }
 
 #[cfg(test)]

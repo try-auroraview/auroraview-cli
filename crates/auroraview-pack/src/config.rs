@@ -842,12 +842,12 @@ impl PackConfig {
                     .inject
                     .as_ref()
                     .and_then(|inj| inj.js.as_ref())
-                    .map(&resolve_path),
+                    .map(resolve_path),
                 css: manifest
                     .inject
                     .as_ref()
                     .and_then(|inj| inj.css.as_ref())
-                    .map(&resolve_path),
+                    .map(resolve_path),
             },
             icon_path: manifest.get_icon_path().cloned().map(|p| resolve_path(&p)),
             window_icon: None,

@@ -6,8 +6,61 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: toolchain-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 jobs:
+  scope:
+    uses: dcc-mcp/.github/.github/workflows/ci-scope-plan.yml@840b7165309c1e0f14989c50032ac77a9c270a45
+    with:
+      policy-ref: 840b7165309c1e0f14989c50032ac77a9c270a45
+      profile: cross-platform-native
+      force-full: ${{ github.event_name != 'pull_request' }}
+
+  contract:
+    uses: dcc-mcp/.github/.github/workflows/repo-contract.yml@840b7165309c1e0f14989c50032ac77a9c270a45
+    with:
+      ref: 840b7165309c1e0f14989c50032ac77a9c270a45
+      profile: baseline
+      rules: R013
+      error-rules: R013
+
+  docs-metadata:
+    needs: scope
+    if: needs.scope.outputs.scope == 'docs'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: vx-org/vx@v0.9.42
+        with:
+          version: '0.9.42'
+          tools: 'rust python'
+      - name: Check documentation and local package metadata without compiling
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s README.md
+          test -s LICENSE
+          vx cargo metadata --no-deps --locked --offline --format-version 1 > "$RUNNER_TEMP/workspace-metadata.json"
+          vx python - "$RUNNER_TEMP/workspace-metadata.json" <<'PY'
+          import json
+          from pathlib import Path
+          import sys
+
+          packages = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))["packages"]
+          assert packages
+          for package in packages:
+              root = Path(package["manifest_path"]).parent
+              assert package["license"] or package["license_file"], package["name"]
+              for field in ("readme", "license_file"):
+                  if package[field]:
+                      assert (root / package[field]).is_file(), (package["name"], field)
+              print(f"{package['name']}: metadata OK")
+          PY
+
   pack:
+    needs: scope
+    if: needs.scope.outputs.scope != 'docs'
     strategy:
       fail-fast: false
       matrix:

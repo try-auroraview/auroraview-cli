@@ -37,6 +37,21 @@ window or depend on a DCC host. Standalone Python bundles include the interprete
 application code, and installed dependencies. The target Windows machine needs
 WebView2 but does not need a Python installation or development tools.
 
+### CI validation scope
+
+The shared CI planner distinguishes proven documentation-only pull requests
+from source or packaging changes. Documentation-only changes run the Linux
+README, license and locked offline Cargo metadata check, plus the repository
+contract. Crate-local README files are package metadata, not a docs-only
+shortcut. All other changes and main-branch pushes retain the original
+Windows, Linux and macOS tests, builds and runtime verification.
+
+Maintainers can request the full matrix through **Actions > Toolchain CI >
+Run workflow** for the target branch. If configured, the shared planner honors
+`ci:full` or `ci:macos` labels present at the start of a pull-request run;
+changing a label alone does not trigger CI. Neither the docs check nor a
+successful contract check substitutes for native build or release verification.
+
 ## Packaging examples
 
 For a self-contained HTML/JavaScript application, no Python is bundled:
